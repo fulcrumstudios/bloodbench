@@ -37,17 +37,18 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
   const resultsByVer = new Map<string, SandboxResult>();
   const apiDiffByVer = new Map<string, string | undefined>();
   const startedAt = Date.now();
-  const totalDeadlineMs = opts.totalDeadlineMs ?? 60_000;
-  const perVersionTimeout = opts.timeoutMs ?? 20_000;
+  const totalDeadlineMs = opts.totalDeadlineMs ?? 75_000;
+  const perVersionTimeout = opts.timeoutMs ?? 15_000;
 
-  // Execute newest releases first so the latest compiler is never starved by the total deadline
-  for (const ver of [...sorted].reverse()) {
+  // Execute newest releases first with bounded concurrency (2) so 10-version runs finish quickly
+  const queue = [...sorted].reverse();
+  const runOne = async (ver: string) => {
     const tc = await ensureToolchain(opts.rootDir, ver);
     apiDiffByVer.set(ver, tc.apiDiffPath);
     const cached = opts.cache?.get(ver, mode, opts.code);
     if (cached && cached.stage !== "timeout") {
       resultsByVer.set(ver, cached);
-      continue;
+      return;
     }
     const leftMs = totalDeadlineMs - (Date.now() - startedAt);
     if (leftMs <= 500) {
@@ -63,11 +64,11 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
         testsRefused: 0,
         replayTokens: [],
         durationMs: 0,
-        diagnostics: [{ severity: "error", message: "Matrix request deadline exceeded (60s total budget)" }],
+        diagnostics: [{ severity: "error", message: `Matrix request deadline exceeded (${Math.round(totalDeadlineMs / 1000)}s total budget)` }],
         rawStdout: "",
         rawStderr: "",
       });
-      continue;
+      return;
     }
     const res = await runInBloodSandboxAsync({
       toolchain: tc,
@@ -80,7 +81,15 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
       opts.cache?.set(ver, mode, opts.code, res);
     }
     resultsByVer.set(ver, res);
-  }
+  };
+
+  const workers = Array.from({ length: Math.min(2, queue.length) }, async () => {
+    while (queue.length > 0) {
+      const ver = queue.shift();
+      if (ver) await runOne(ver);
+    }
+  });
+  await Promise.all(workers);
 
   const results = sorted.map((v) => resultsByVer.get(v)!);
 

@@ -17,13 +17,13 @@
 >
 > **1. Blood Repro (https://blood-repro.fly.dev/)**
 > Blood has shipped 10 releases in ~9 days (`v0.0.21` through `v0.0.30`), and upstream `needs-repro` / `needs-retest` issues auto-close after 7 days. Blood Repro lets you paste a snippet, run `blood check` / `blood test` across all 10 pre-baked releases at once, bisect the exact version boundary (`regression`, `fixed`, `non-monotonic`, or `inconclusive` on timeout), automatically cross-check matching lines in the release's official `api-diff.txt`, delta-shrink (`ddmin`) failing code, and copy a formatted GitHub issue with a persisted permalink.
-> - Example live regression (`v0.0.28 -> v0.0.29` `std.os.from_raw` effect change, still failing on `v0.0.30`): https://blood-repro.fly.dev/r/075ac7cd5a
+> - Example live breaking API change (`v0.0.28 -> v0.0.29` `std.os.from_raw` effect change, still failing on `v0.0.30`): https://blood-repro.fly.dev/r/075ac7cd5a
 > - Hardened for public traffic: BIR VM refuses host effects (`std.sys.Fs`, sockets, env), unprivileged container (`uid 10001`), async non-blocking sandbox with process-group kill & 60s request deadline, persistent Fly volume for permalinks, and `Fly-Client-IP` rate limiting.
 >
 > **2. BloodBench (https://fulcrumstudios.github.io/bloodbench/)**
 > Since Blood postdates current LLM training cutoffs, it is a clean testbed for how well models learn a new systems language from in-context docs (`SKILL.md`) vs. zero-shot compiler feedback, paired against Rust baselines (v0.2 benchmark pinned to `Blood v0.0.29`).
 > - **Headline v0.2 finding:** Across 30 matched frontier evaluations (15 tasks × Opus 5.6 & GPT-6.3-Astra), release-pinned `SKILL.md` lifted one-shot `Pass@1` from **3/30 (10.0%)** to **30/30 (100%)** (and `Pass@3` from **12/30 (40.0%)** to **30/30**), while local 9B–12B models (`gemma4:12b`, `qwen3.5:9b`) scored **4/5 (80%) Pass@3 in Rust** vs **0/5 (0%) in Blood** (`n=5` Pilot tasks per model) even with `SKILL.md`. Across all 30 tasks (`T01–T30`), both Opus 5.6 and GPT-6.3-Astra hit **28/30 (93.3%) Pass@1** and **30/30 Pass@3** with `SKILL.md`.
-> - **Honest caveats (documented in `docs/methodology.md`):** On `T06` & `T23`, Blood uses built-in `@derive(std.Json)` while our stdlib-only Rust baselines hand-write JSON parsing; across the **28 non-JSON tasks**, median per-task Blood ÷ Rust output tokens are **1.10×** on GPT-6.3-Astra and **1.67×** on Claude Opus 5.6 (far below the 6× claims floating around, though Blood is not shorter once JSON is controlled for). CLI token/time metrics include harness overhead and should be compared within-model only.
+> - **Honest caveats (documented in `docs/methodology.md`):** On `T06` & `T23`, Blood uses built-in `@derive(std.Json)` while our stdlib-only Rust baselines hand-write JSON parsing; across the **28 non-JSON tasks**, median per-task Blood ÷ Rust output tokens are **1.10×** on GPT-6.3-Astra and **1.67×** on Claude Opus 5.6 (modest overhead once JSON is controlled for, though Blood is not shorter). CLI token/time metrics include harness overhead and should be compared within-model only.
 >
 > Repo (MIT): https://github.com/fulcrumstudios/bloodbench — feedback, harder multi-file task PRs, and methodology critiques are very welcome!
 
@@ -47,16 +47,16 @@
 > Live example (`v0.0.28 → v0.0.29` breaking `std.os.from_raw` change): https://blood-repro.fly.dev/r/075ac7cd5a
 
 **Tweet 3:**
-> On BloodBench, the biggest surprise wasn't frontier model overhead — it was the **SKILL.md cliff** and the **local-model cliff**:
+> On BloodBench, the biggest surprise wasn't frontier token overhead — it was the **SKILL.md cliff** and the **local-model cliff**:
 >
-> - Frontier models + pinned `SKILL.md`: **28/30 (93.3%) Pass@1, 30/30 Pass@3** across Core, Hard (`@budget`, `linear struct`, `@overflow(wrap)`), and Frontier (multi-service saga, Raft replication, zero-alloc VM, incremental DAG) suites.
-> - Drop `SKILL.md`: Opus 5.6 & GPT-6.3-Astra fell to **3/30 (10%) Pass@1** and **12/30 (40%) Pass@3** (dominated by `rust_habit` and `ownership_error`).
+> - Matched 15-task ablation (Opus 5.6 + GPT-6.3-Astra): with pinned `SKILL.md` **30/30 (100%) Pass@1** → drop `SKILL.md` and it falls to **3/30 (10%) Pass@1** and **12/30 (40%) Pass@3** (dominated by `rust_habit` like `let mut` and `::`).
+> - Full 30/30 suite with `SKILL.md`: both Opus 5.6 and GPT-6.3-Astra hit **28/30 (93.3%) Pass@1, 30/30 Pass@3**.
 > - Local 9B–12B models (`gemma4:12b`, `qwen3.5:9b`, `n=5` Pilot tasks each): **4/5 (80%) Rust → 0/5 Blood** even *with* `SKILL.md`.
 
 **Tweet 4:**
-> What about the "Blood burns 6× more tokens than Rust" claim?
+> How does Blood compare to Rust on output tokens?
 >
-> Controlled carefully (across the **28 non-JSON tasks** where Rust doesn't have to hand-roll JSON vs Blood's `@derive(std.Json)`):
+> Controlled carefully across the **28 non-JSON tasks** (excluding `T06`/`T23` where Blood uses built-in `@derive(std.Json)` vs stdlib-only Rust):
 > - GPT-6.3-Astra: **1.10×** median per-task output tokens vs Rust
 > - Claude Opus 5.6: **1.67×** median per-task output tokens vs Rust
 >
@@ -79,11 +79,64 @@
 *(Review before posting manually on GitHub — never bulk-post.)*
 
 ### For `anomalyco/blood#13174` (`[compiler] Indexed Vec store causes false view_escapes`)
-> Retested on `v0.0.30` (`blood 0.0.30 (#b47e811c)`): this still reproduces (`view_escapes` on `main.blood:25:45`), failing across `v0.0.27`, `v0.0.28`, `v0.0.29`, and `v0.0.30`.
+> Retested on `v0.0.30` (`blood 0.0.30 (#b47e811c)`, Linux x86_64): this still reproduces (`view_escapes` on `main.blood:25:45`), failing across `v0.0.27`, `v0.0.28`, `v0.0.29`, and `v0.0.30`.
+>
+> Standalone repro (`blood check`):
+> ```blood
+> namespace repro
+>
+> priv fn write(mut out: std.bytes.Bytes, node: std.json.DocNode) {
+>     let values: Vec<std.json.DocNode> = []
+>     let it = node.elems()
+>     while it.next(node) is .Some(child) {
+>         if values.len() > 0 { values[0] = child; continue }
+>         values.push(child)
+>     }
+>     out.push_byte(48 + values.len().to_u8())
+> }
+>
+> priv fn encoded(node: std.json.DocNode) -> str {
+>     let out = std.bytes.Bytes.new()
+>     write(mut out, node)
+>     out.to_str() ?? ""
+> }
+>
+> priv fn visit<R>(node: std.json.DocNode, f: std.json.DocNode -> R) -> R { f(node) }
+>
+> pub fn main() -> u8 {
+>     let doc = std.json.Doc.parse_bytes(std.bytes.of_str("[1,2]")) catch {
+>         std.json.Bad { .. } => return 1
+>     }
+>     let text = visit(doc.root()) { value => encoded(value) }
+>     if text == "1" { 0 } else { 2 }
+> }
+> ```
 >
 > Multi-version repro matrix: https://blood-repro.fly.dev/r/1a1708d908
 
 ### For `anomalyco/blood#13175` (`[compiler] Capturing view Mutex<u64> in a fallible Mutex.with block fails block_expand`)
-> Retested on `v0.0.30` (`blood 0.0.30 (#b47e811c)`): still reproduces on `bad_view_param` and `bad_struct_view` (`block_expand`), failing across `v0.0.27`, `v0.0.28`, `v0.0.29`, and `v0.0.30`.
+> Retested on `v0.0.30` (`blood 0.0.30 (#b47e811c)`, Linux x86_64): still reproduces on `bad_view_param` and `bad_struct_view` (`block_expand`), failing across `v0.0.27`, `v0.0.28`, `v0.0.29`, and `v0.0.30`.
+>
+> Standalone repro (`blood check`):
+> ```blood
+> namespace repro
+>
+> priv struct Fault {}
+>
+> priv fn ok_read_param(op: std.sync.Mutex<bool>, state: std.sync.Mutex<u64>) -> u64 fails { Fault } {
+>     op.with { mut _g => state.with { mut s => s = 1 }; fail Fault {} }
+> }
+>
+> priv fn bad_view_param(op: std.sync.Mutex<bool>, state: view std.sync.Mutex<u64>) -> u64 fails { Fault } {
+>     op.with { mut _g => state.with { mut s => s = 1 }; fail Fault {} }
+> }
+>
+> priv struct Holder { state: view std.sync.Mutex<u64>, flag: bool }
+> priv fn bad_struct_view(op: std.sync.Mutex<bool>, h: Holder) -> u64 fails { Fault } {
+>     op.with { mut _g => if h.flag { fail Fault {} }; 1 }
+> }
+>
+> pub fn main() -> u8 { 0 }
+> ```
 >
 > Multi-version repro matrix: https://blood-repro.fly.dev/r/fe6e5cb38d

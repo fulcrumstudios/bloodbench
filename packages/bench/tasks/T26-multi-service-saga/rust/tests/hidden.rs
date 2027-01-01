@@ -70,6 +70,16 @@ fn saga_compensations_enforce_refund_before_lifo_release() {
     assert_eq!(place_order(&mut inv, &mut pay, &mut ship, 1, 1, &items, 100, &mut trace1), Err(SagaError::StockShortage { item_id: 3 }));
     assert_eq!(trace1, vec!["res:1011", "res:1022", "oos:3", "rel:1022@0", "rel:1011@1"]);
 
+    let mut trace_pay = Vec::new();
+    let mut inv_pay = MockInv { fail_on: None };
+    let mut pay_dec = MockPay { decline: true };
+    let mut ship_ok = MockShip { fail: false };
+    assert_eq!(place_order(&mut inv_pay, &mut pay_dec, &mut ship_ok, 1, 2, &items, 100, &mut trace_pay), Err(SagaError::PaymentFailed));
+    assert_eq!(
+        trace_pay,
+        vec!["res:1011", "res:1022", "res:1033", "declined:600", "rel:1033@0", "rel:1022@1", "rel:1011@2"]
+    );
+
     let mut trace2 = Vec::new();
     let mut inv2 = MockInv { fail_on: None };
     let mut pay2 = MockPay { decline: false };

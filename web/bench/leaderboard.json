@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T03:18:12.433Z",
+  "generatedAt": "2027-01-01T06:19:39.179Z",
   "totalTasksInSuite": 30,
   "evaluatedTaskCount": 30,
   "runsPerTask": 1,
@@ -38,8 +38,7 @@
   ],
   "globalBloodTraps": {
     "effect_error": 18,
-    "ownership_error": 39,
-    "syntax_or_type_error": 25,
+    "syntax_or_type_error": 27,
     "rust_habit": 58
   },
   "rows": [
@@ -1432,9 +1431,9 @@
       "avgLatencySec": 17.5,
       "trapCounts": {
         "effect_error": 1,
-        "ownership_error": 1
+        "syntax_or_type_error": 1
       },
-      "topTraps": "effect_error (1), ownership_error (1)",
+      "topTraps": "effect_error (1), syntax_or_type_error (1)",
       "tasks": {
         "T01-rle-codec": {
           "passed": true,
@@ -1711,7 +1710,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "outputTokens": 1452,
           "modelMs": 41989
@@ -2600,11 +2599,10 @@
       "avgLatencySec": 39.7,
       "trapCounts": {
         "rust_habit": 21,
-        "ownership_error": 16,
         "syntax_or_type_error": 7,
         "effect_error": 3
       },
-      "topTraps": "rust_habit (21), ownership_error (16), syntax_or_type_error (7)",
+      "topTraps": "rust_habit (21), syntax_or_type_error (7), effect_error (3)",
       "tasks": {
         "T01-rle-codec": {
           "passed": false,
@@ -2616,9 +2614,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "rust_habit"
           ],
           "outputTokens": 4299,
@@ -2634,7 +2630,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error",
             "effect_error"
           ],
@@ -2651,7 +2646,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "effect_error"
           ],
           "outputTokens": 1772,
@@ -2666,8 +2660,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 1990,
           "modelMs": 25613
@@ -2681,8 +2674,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 3639,
           "modelMs": 33217
@@ -2697,7 +2689,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
             "rust_habit"
           ],
@@ -2714,7 +2705,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error"
           ],
           "outputTokens": 2761,
@@ -2730,9 +2720,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "rust_habit"
           ],
           "outputTokens": 8228,
@@ -2748,7 +2736,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error",
             "syntax_or_type_error"
           ],
@@ -2765,7 +2752,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error",
             "syntax_or_type_error"
           ],
@@ -2795,7 +2781,6 @@
           "allTurnTraps": [
             "rust_habit",
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error"
           ],
           "outputTokens": 3989,
@@ -2807,13 +2792,11 @@
           "maxTurns": 3,
           "stage": "check",
           "traps": [
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
-            "effect_error",
-            "ownership_error"
+            "effect_error"
           ],
           "outputTokens": 2668,
           "modelMs": 33521
@@ -2828,8 +2811,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 6092,
           "modelMs": 59796
@@ -2867,11 +2849,10 @@
       "avgLatencySec": 43.1,
       "trapCounts": {
         "rust_habit": 22,
-        "ownership_error": 17,
-        "syntax_or_type_error": 8,
+        "syntax_or_type_error": 9,
         "effect_error": 2
       },
-      "topTraps": "rust_habit (22), ownership_error (17), syntax_or_type_error (8)",
+      "topTraps": "rust_habit (22), syntax_or_type_error (9), effect_error (2)",
       "tasks": {
         "T01-rle-codec": {
           "passed": false,
@@ -2883,7 +2864,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error",
             "syntax_or_type_error"
           ],
@@ -2912,12 +2892,11 @@
           "maxTurns": 3,
           "stage": "check",
           "traps": [
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "allTurnTraps": [
             "syntax_or_type_error",
-            "syntax_or_type_error",
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "outputTokens": 781,
           "modelMs": 30257
@@ -2931,8 +2910,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 501,
           "modelMs": 19873
@@ -2946,8 +2924,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 960,
           "modelMs": 29591
@@ -2962,7 +2939,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
             "rust_habit"
           ],
@@ -2975,13 +2951,11 @@
           "maxTurns": 3,
           "stage": "check",
           "traps": [
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
-            "syntax_or_type_error",
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "outputTokens": 889,
           "modelMs": 32680
@@ -2996,9 +2970,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "rust_habit"
           ],
           "outputTokens": 3865,
@@ -3014,7 +2986,6 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error",
             "syntax_or_type_error"
           ],
@@ -3031,9 +3002,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "effect_error"
           ],
           "outputTokens": 793,
@@ -3048,7 +3017,7 @@
             "none"
           ],
           "allTurnTraps": [
-            "ownership_error"
+            "syntax_or_type_error"
           ],
           "outputTokens": 1024,
           "modelMs": 32483
@@ -3064,7 +3033,6 @@
           "allTurnTraps": [
             "rust_habit",
             "rust_habit",
-            "ownership_error",
             "syntax_or_type_error"
           ],
           "outputTokens": 2020,
@@ -3080,9 +3048,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "effect_error"
           ],
           "outputTokens": 1284,
@@ -3098,8 +3064,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 2041,
           "modelMs": 56821
@@ -3137,10 +3102,9 @@
       "avgLatencySec": 22.8,
       "trapCounts": {
         "rust_habit": 9,
-        "ownership_error": 3,
         "effect_error": 6
       },
-      "topTraps": "rust_habit (9), effect_error (6), ownership_error (3)",
+      "topTraps": "rust_habit (9), effect_error (6)",
       "tasks": {
         "T01-rle-codec": {
           "passed": false,
@@ -3148,16 +3112,12 @@
           "maxTurns": 3,
           "stage": "check",
           "traps": [
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
-            "rust_habit",
-            "ownership_error"
+            "rust_habit"
           ],
           "outputTokens": 1864,
           "modelMs": 35058
@@ -3247,7 +3207,6 @@
       "avgLatencySec": 45.2,
       "trapCounts": {
         "rust_habit": 6,
-        "ownership_error": 2,
         "syntax_or_type_error": 7,
         "effect_error": 5
       },
@@ -3263,9 +3222,7 @@
           ],
           "allTurnTraps": [
             "rust_habit",
-            "ownership_error",
             "rust_habit",
-            "ownership_error",
             "rust_habit"
           ],
           "outputTokens": 1971,

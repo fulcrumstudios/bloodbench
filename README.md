@@ -27,14 +27,14 @@ Multi-model coding benchmark & Blood-vs-Rust comparison for a post-cutoff langua
 
 | Model | Mode | Tasks | Pass@1 | Pass@3 | Avg Out Tok* | Avg Time* | Top Heuristic Traps |
 |---|---|---:|---:|---:|---:|---:|---|
-| **GPT-6.3-Astra** | Blood `with-skill` | 30 (All `T01–T30`) | **28/30 (93.3%)** | **30/30 (100%)** | 573 | 17.5s | `effect_error` (1), `ownership_error` (1) |
+| **GPT-6.3-Astra** | Blood `with-skill` | 30 (All `T01–T30`) | **28/30 (93.3%)** | **30/30 (100%)** | 573 | 17.5s | `effect_error` (1), `syntax_or_type_error` (1) |
 | **GPT-6.3-Astra** | Rust (stdlib only) | 30 (All `T01–T30`) | 30/30 (100%) | 30/30 (100%) | 549 | 16.1s | none |
 | **Claude Opus 5.6** | Blood `with-skill` | 30 (All `T01–T30`) | **28/30 (93.3%)** | **30/30 (100%)** | 1,919 | 19.9s | `effect_error` (1), `syntax_or_type_error` (1) |
 | **Claude Opus 5.6** | Rust (stdlib only) | 30 (All `T01–T30`) | 30/30 (100%) | 30/30 (100%) | 1,305 | 12.8s | none |
 | **Claude Sonnet 5.6** | Blood `with-skill` | 15 (Hard + Frontier) | **15/15 (100%)** | **15/15 (100%)** | 2,088 | 17.5s | none |
 | **GPT-6.2-Sol** | Blood `with-skill` | 15 (Hard + Frontier) | **13/15 (86.7%)** | **15/15 (100%)** | 657 | 18.6s | `syntax_or_type_error` (2) |
-| **Claude Opus 5.6** | Blood `no-skill` | 15 (5 Pilot + 10 Hard) | **2/15 (13.3%)** | **7/15 (46.7%)** | 3,719 | 39.7s | `rust_habit` (21), `ownership_error` (16) |
-| **GPT-6.3-Astra** | Blood `no-skill` | 15 (5 Pilot + 10 Hard) | **1/15 (6.7%)** | **5/15 (33.3%)** | 1,485 | 43.1s | `rust_habit` (22), `ownership_error` (17) |
+| **Claude Opus 5.6** | Blood `no-skill` | 15 (5 Pilot + 10 Hard) | **2/15 (13.3%)** | **7/15 (46.7%)** | 3,719 | 39.7s | `rust_habit` (21), `syntax_or_type_error` (7), `effect_error` (3) |
+| **GPT-6.3-Astra** | Blood `no-skill` | 15 (5 Pilot + 10 Hard) | **1/15 (6.7%)** | **5/15 (33.3%)** | 1,485 | 43.1s | `rust_habit` (22), `syntax_or_type_error` (9), `effect_error` (2) |
 | **gemma4:12b** (local) | Rust / Blood `with-skill` | 5 (Pilot) | 4/5 / **0/5** | 4/5 / **0/5** | 681 / 5,407 | 5.4s / 45.2s | `syntax_or_type_error` (7), `rust_habit` (6) |
 | **qwen3.5:9b** (local) | Rust / Blood `with-skill` | 5 (Pilot) | 2/5 / **0/5** | 4/5 / **0/5** | 2,452 / 1,444 | 33.0s / 22.8s | `rust_habit` (9), `effect_error` (6) |
 
@@ -50,7 +50,7 @@ Multi-model coding benchmark & Blood-vs-Rust comparison for a post-cutoff langua
 Because `T06` and `T23` leverage Blood's built-in `@derive(std.Json)` whereas the stdlib-only Rust baselines hand-write JSON parsing (no `serde_json`), we report both all-30 totals and **28 non-JSON** per-task medians:
 - **GPT-6.3-Astra:** `1.04×` pooled across all 30 tasks; **`1.10×` median per-task** (`1.29×` pooled, `1.24×` wall time) across the **28 non-JSON tasks**.
 - **Claude Opus 5.6:** `1.47×` pooled across all 30 tasks; **`1.67×` median per-task** (`1.77×` pooled, `1.74×` wall time) across the **28 non-JSON tasks**.
-- **Where frontier models still slip on Turn 1 (even with `SKILL.md`):** Both Opus 5.6 and GPT-6.3-Astra missed `T04-replica-hedger` (`race` + `Tasks.Deterministic` `effect_error`) on Turn 1 before self-repairing on Turn 2; Opus also missed `T10-expr-eval` (`syntax_or_type_error`) and Astra missed `T12-semver-sort` (`ownership_error`). Across all failed Blood turns (`140` heuristic trap hits), **`rust_habit` (58)** and **`ownership_error` (39)** account for 69% of trap hits. See [docs/methodology.md](./docs/methodology.md) for full caveats.
+- **Where frontier models still slip on Turn 1 (even with `SKILL.md`):** Both Opus 5.6 and GPT-6.3-Astra missed `T04-replica-hedger` (`race` + `Tasks.Deterministic` `effect_error`) on Turn 1 before self-repairing on Turn 2; Opus also missed `T10-expr-eval` and Astra missed `T12-semver-sort` before passing on Turn 2. Across all failed Blood turns (`103` heuristic trap hits), **`rust_habit` (58)** is the largest category (`56%`), followed by `syntax_or_type_error` (27) and `effect_error` (18). See [docs/methodology.md](./docs/methodology.md) for full caveats and the v0.2 `taxonomy.ts` correction.
 
 ```powershell
 # Verify all 30 reference solutions (Blood v0.0.29 + Rust) and confirm starter stubs fail

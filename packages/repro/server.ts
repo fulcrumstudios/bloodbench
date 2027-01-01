@@ -189,7 +189,7 @@ export function createReproServer(rootDir: string): Server {
         }
         const mode = body.mode === "check" || body.mode === "test" ? body.mode : undefined;
         const result = await gate.run(() =>
-          runVersionMatrix({ rootDir, code, versions, mode, cache, timeoutMs: 15_000, totalDeadlineMs: 75_000 }),
+          runVersionMatrix({ rootDir, code, versions, mode, cache, timeoutMs: 25_000, totalDeadlineMs: 120_000 }),
         );
         const id = savePermalink(rootDir, result);
         const permalink = buildPermalinkUrl(req, id);

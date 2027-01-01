@@ -37,8 +37,8 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
   const resultsByVer = new Map<string, SandboxResult>();
   const apiDiffByVer = new Map<string, string | undefined>();
   const startedAt = Date.now();
-  const totalDeadlineMs = opts.totalDeadlineMs ?? 75_000;
-  const perVersionTimeout = opts.timeoutMs ?? 15_000;
+  const totalDeadlineMs = opts.totalDeadlineMs ?? 120_000;
+  const perVersionTimeout = opts.timeoutMs ?? 25_000;
 
   // Execute newest releases first with bounded concurrency (2) so 10-version runs finish quickly
   const queue = [...sorted].reverse();

@@ -15,22 +15,15 @@ COPY packages ./packages
 COPY web ./web
 COPY docs ./docs
 COPY deploy/entrypoint.sh /app/deploy/entrypoint.sh
+COPY deploy/prewarm.mjs /app/deploy/prewarm.mjs
 RUN sed -i 's/\r$//' /app/deploy/entrypoint.sh && chmod +x /app/deploy/entrypoint.sh
 
-# Pre-warm Blood toolchains + api-diff.txt at build time
+# Pre-warm Blood toolchains, api-diff.txt, and per-version std caches at build time
 ARG BLOOD_VERSIONS="v0.0.25 v0.0.26 v0.0.27 v0.0.28 v0.0.29 v0.0.30"
-RUN mkdir -p /app/.toolchains /app/.repro-store && \
-    node -e ' \
-      import("./packages/core/toolchain.ts").then(async ({ ensureToolchain }) => { \
-        const vers = (process.env.BLOOD_VERSIONS || "").split(/\s+/).filter(Boolean); \
-        for (const v of vers) { \
-          console.log("Pre-caching Blood", v); \
-          await ensureToolchain("/app", v); \
-        } \
-      }); \
-    ' && \
+RUN mkdir -p /app/.toolchains /app/.repro-store /home/bloodrepro && \
+    HOME=/home/bloodrepro node /app/deploy/prewarm.mjs && \
     rm -rf /app/.toolchains/tmp && \
-    chown -R bloodrepro:bloodrepro /app
+    chown -R bloodrepro:bloodrepro /app /home/bloodrepro
 
 ENV NODE_ENV=production
 ENV PORT=4317

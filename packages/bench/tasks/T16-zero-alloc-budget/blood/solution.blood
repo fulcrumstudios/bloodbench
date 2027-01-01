@@ -1,0 +1,5 @@
+namespace task_zero_alloc
+
+pub fn sum_kv_field(blob: str, target_key: str) -> u64 {
+    0
+}

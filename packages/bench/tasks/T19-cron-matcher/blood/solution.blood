@@ -1,0 +1,8 @@
+namespace task_cron
+
+@derive(Copy, Eq, Show)
+pub struct BadCron {}
+
+pub fn cron_matches(expr: str, minute: u64, hour: u64, dom: u64, month: u64, dow: u64) -> bool fails { BadCron } {
+    fail BadCron {}
+}

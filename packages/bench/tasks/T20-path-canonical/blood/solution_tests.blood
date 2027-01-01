@@ -1,0 +1,39 @@
+namespace task_path
+
+test "posix canonicalization handles absolute, relative, clamping, and empty" {
+    assert canonicalize_posix("") == "."
+    assert canonicalize_posix(".") == "."
+    assert canonicalize_posix("./a/..") == "."
+    assert canonicalize_posix("/") == "/"
+    assert canonicalize_posix("///") == "/"
+    assert canonicalize_posix("/../../") == "/"
+    assert canonicalize_posix("/a/./b/../../c/") == "/c"
+    assert canonicalize_posix("a/b/../../..") == ".."
+    assert canonicalize_posix("../a/../b/./c/") == "../b/c"
+    assert canonicalize_posix("../../a/..") == "../.."
+}
+
+fn seg(i: u64) -> str {
+    if i == 0 { "" } else if i == 1 { "." } else if i == 2 { ".." } else if i == 3 { "a" } else { "b" }
+}
+
+test "canonicalize_posix is idempotent and has no redundant slashes or dot segments" (seed: u64, mut t: std.Tape) {
+    let abs = t.pick(2) == 1
+    let count = t.pick(8)
+    let raw = if abs { "/" } else { "" }
+    for i in 0..count {
+        if i > 0 { raw.push("/") }
+        raw.push(seg(t.pick(5)))
+    }
+    let is_abs = raw.starts_with("/")
+    let c1 = canonicalize_posix(raw)
+    let c2 = canonicalize_posix(c1)
+    assert c1 == c2
+    assert !c1.contains("//")
+    if is_abs {
+        assert c1.starts_with("/")
+        assert !c1.contains("..")
+    } else {
+        assert !c1.starts_with("/")
+    }
+}

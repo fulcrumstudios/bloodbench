@@ -1,0 +1,16 @@
+namespace task_zero_alloc
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+fn run_budgeted(blob: str, key: str) -> u64 {
+    sum_kv_field(blob, key)
+}
+
+test "zero-alloc kv scanner sums exact matches without allocating" {
+    let sample = "op=get bytes=120 ms=4\nop=put\tmax_bytes=999 bytes=80 bytes=abc\r\nbytes= bytes=50 op=del bytes=-10 extra=1=2"
+    assert run_budgeted(sample, "bytes") == 250
+    assert run_budgeted(sample, "ms") == 4
+    assert run_budgeted(sample, "missing") == 0
+    assert run_budgeted(sample, "") == 0
+    assert run_budgeted("", "bytes") == 0
+    assert run_budgeted("a=1 a=2 a=3", "a") == 6
+}

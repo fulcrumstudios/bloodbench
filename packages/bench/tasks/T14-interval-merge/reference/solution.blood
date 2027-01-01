@@ -1,0 +1,44 @@
+namespace task_intervals
+
+@derive(Copy, Eq, Show)
+pub struct Interval {
+    pub start: i64,
+    pub end: i64,
+}
+
+pub fn merge_intervals(intervals: Vec<Interval>) -> Vec<Interval> {
+    if intervals.is_empty() {
+        return []
+    }
+    let norm: Vec<Interval> = Vec.with_capacity(intervals.len())
+    for i in 0..intervals.len() {
+        let iv = intervals[i]
+        if iv.start <= iv.end {
+            norm.push(iv)
+        } else {
+            norm.push(Interval { start: iv.end, end: iv.start })
+        }
+    }
+    norm.sort_by { a, b =>
+        if a.start < b.start { .Less }
+        else if a.start > b.start { .Greater }
+        else if a.end < b.end { .Less }
+        else if a.end > b.end { .Greater }
+        else { .Equal }
+    }
+    let out: Vec<Interval> = []
+    let cur = norm[0]
+    for i in 1..norm.len() {
+        let nxt = norm[i]
+        if nxt.start <= cur.end {
+            if nxt.end > cur.end {
+                cur = Interval { start: cur.start, end: nxt.end }
+            }
+        } else {
+            out.push(cur)
+            cur = nxt
+        }
+    }
+    out.push(cur)
+    out
+}

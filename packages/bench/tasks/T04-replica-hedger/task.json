@@ -1,0 +1,22 @@
+{
+  "id": "T04-replica-hedger",
+  "title": "Hedged Replica Race (Structured Concurrency & Deterministic Tasks)",
+  "tier": "T4-structured-concurrency",
+  "difficulty": "medium",
+  "description": "Race primary, replica, and deadline tasks using Blood's structured concurrency (race + std.tasks.sleep), verified deterministically with Tasks.Deterministic.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `hedge_race(primary_ms, replica_ms, timeout_ms)`:\n- Runs three concurrent branches that sleep for `primary_ms`, `replica_ms`, and `timeout_ms` milliseconds respectively.\n- Returns `\"primary\"` if the primary branch finishes strictly first, `\"replica\"` if the replica finishes strictly first, or `\"timeout\"` if the deadline fires first.\n- In Blood, MUST actually use `race` and `std.tasks.sleep(std.time.millis(...))` (tested under `provide { std.tasks.Tasks.Deterministic }` so 5000ms simulated waits finish in milliseconds!).",
+    "bloodSignatureHint": "Namespace must be `namespace task_hedge`.\nDefine:\n```blood\npub fn hedge_race(primary_ms: i64, replica_ms: i64, timeout_ms: i64) -> str needs { std.tasks.Tasks }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs` (using `std::thread` + `std::sync::mpsc` with `Duration::from_millis`):\n```rust\npub fn hedge_race(primary_ms: u64, replica_ms: u64, timeout_ms: u64) -> &'static str\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["concurrency", "race", "structured-concurrency", "deterministic"]
+}

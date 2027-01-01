@@ -1,0 +1,15 @@
+namespace task_retry
+
+@derive(Copy, Eq, Show)
+pub struct Transient {}
+
+@derive(Copy, Eq, Show)
+pub struct Fatal {}
+
+pub service RemoteApi {
+    fn call(attempt: u64) -> str fails { Transient, Fatal }
+}
+
+pub service Sleeper {
+    fn sleep_ms(ms: u64)
+}

@@ -1,0 +1,23 @@
+{
+  "id": "T07-utf8-truncate",
+  "title": "Safe UTF-8 Byte-Budget Truncation (Char Boundaries)",
+  "tier": "T7-utf8-slicing",
+  "difficulty": "medium",
+  "description": "Truncate a UTF-8 string to at most max_bytes bytes without ever splitting a multi-byte character or trapping on utf8_boundary.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `truncate_utf8(s, max_bytes)`:\n- Return the longest prefix of `s` whose UTF-8 byte length is `<= max_bytes`.\n- Must NEVER split a multi-byte UTF-8 codepoint (e.g. `truncate_utf8(\"héllo\", 2)` -> `\"h\"`, `truncate_utf8(\"héllo\", 3)` -> `\"hé\"`, `truncate_utf8(\"🚀🔥\", 3)` -> `\"\"`, `truncate_utf8(\"🚀🔥\", 4)` -> `\"🚀\"`).\n- If `max_bytes >= s.len()`, return the full string unchanged. If `max_bytes == 0`, return `\"\"`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_utf8`.\nDefine:\n```blood\npub fn truncate_utf8(s: str, max_bytes: u64) -> str\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub fn truncate_utf8(s: &str, max_bytes: usize) -> String\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["utf8", "strings", "slicing", "property-test"]
+}

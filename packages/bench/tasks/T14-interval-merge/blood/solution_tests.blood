@@ -1,0 +1,48 @@
+namespace task_intervals
+
+test "interval merge handles empty, reversed, touching, and disjoint" {
+    assert merge_intervals([]).len() == 0
+
+    let res = merge_intervals([
+        Interval { start: 5, end: 3 },
+        Interval { start: 1, end: 3 },
+        Interval { start: 8, end: 10 },
+        Interval { start: 6, end: 7 },
+    ])
+    assert res.len() == 3
+    assert res[0] == Interval { start: 1, end: 5 }
+    assert res[1] == Interval { start: 6, end: 7 }
+    assert res[2] == Interval { start: 8, end: 10 }
+}
+
+fn contains_any(xs: Vec<Interval>, p: i64) -> bool {
+    for i in 0..xs.len() {
+        let lo = if xs[i].start <= xs[i].end { xs[i].start } else { xs[i].end }
+        let hi = if xs[i].start <= xs[i].end { xs[i].end } else { xs[i].start }
+        if p >= lo && p <= hi {
+            return true
+        }
+    }
+    false
+}
+
+test "merged intervals are sorted, strictly disjoint, and cover exact same points" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(10)
+    let input: Vec<Interval> = []
+    for _ in 0..n {
+        let a = t.pick(20).to_i64() - 5
+        let b = t.pick(20).to_i64() - 5
+        input.push(Interval { start: a, end: b })
+    }
+    let out = merge_intervals(input)
+    for i in 0..out.len() {
+        assert out[i].start <= out[i].end
+        if i > 0 {
+            assert out[i - 1].end < out[i].start
+        }
+    }
+    for idx in 0..23u64 {
+        let p = idx.to_i64() - 6
+        assert contains_any(input, p) == contains_any(out, p)
+    }
+}

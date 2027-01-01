@@ -1,0 +1,68 @@
+namespace task_ring
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+fn exercise_zero_alloc(mut r: Ring) -> u64 {
+    assert push(mut r, 10)
+    assert push(mut r, 20)
+    assert push(mut r, 30)
+    assert is_full(r)
+    assert !push(mut r, 40)
+    assert peek(r) == .Some(10)
+    let a = pop(mut r) ?? 0
+    assert push(mut r, 40)
+    let b = pop(mut r) ?? 0
+    let c = pop(mut r) ?? 0
+    let d = pop(mut r) ?? 0
+    assert pop(mut r).is_none()
+    a + b + c + d
+}
+
+test "ring buffer wraps around with zero allocations after init" {
+    let z = new_ring(0)
+    assert is_full(z)
+    assert !push(mut z, 1)
+    assert pop(mut z).is_none()
+
+    let r = new_ring(3)
+    assert exercise_zero_alloc(mut r) == 100
+    assert len(r) == 0
+}
+
+test "ring buffer matches FIFO queue oracle across random operations" (seed: u64, mut t: std.Tape) {
+    let cap = t.pick(6) + 1
+    let r = new_ring(cap)
+    let oracle: Vec<u64> = []
+    let head: u64 = 0
+
+    for _ in 0..50 {
+        let op = t.pick(3)
+        let cur_len = oracle.len() - head
+        if op == 0 {
+            let v = t.pick(1000)
+            let ok = push(mut r, v)
+            if cur_len < cap {
+                assert ok
+                oracle.push(v)
+            } else {
+                assert !ok
+            }
+        } else if op == 1 {
+            let got = pop(mut r)
+            if cur_len > 0 {
+                assert got == .Some(oracle[head])
+                head += 1
+            } else {
+                assert got.is_none()
+            }
+        } else {
+            let got = peek(r)
+            if cur_len > 0 {
+                assert got == .Some(oracle[head])
+            } else {
+                assert got.is_none()
+            }
+        }
+        assert len(r) == oracle.len() - head
+        assert is_full(r) == (len(r) == cap)
+    }
+}

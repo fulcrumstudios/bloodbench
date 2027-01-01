@@ -1,0 +1,23 @@
+{
+  "id": "T21-token-bucket",
+  "title": "Exact-Integer Token Bucket (No Float Drift + Property Bounds)",
+  "tier": "T21-token-bucket",
+  "difficulty": "medium",
+  "description": "Implement a deterministic integer-exact token bucket that tracks fractional refill remainder without floating-point precision drift.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement an exact-integer token bucket (`Bucket`) with capacity `cap` tokens and refill rate `rate_per_sec` tokens per 1000ms (starting FULL at `start_ms`):\n- `new_bucket(cap, rate_per_sec, start_ms)`: initializes `tokens = cap`, `last_ms = start_ms`, `rem_milli = 0`.\n- Refill rule on timestamp `now_ms`:\n  - If `now_ms <= last_ms`, do NOT refill (and do not move `last_ms` backwards).\n  - Otherwise `dt = now_ms - last_ms`. Add `dt * rate_per_sec` to `rem_milli`, then grant `added = rem_milli / 1000` whole tokens and keep `rem_milli = rem_milli % 1000`.\n  - Cap `tokens` at `cap`. If `tokens == cap`, reset `rem_milli = 0` (excess refill is discarded when full).\n  - Advance `last_ms = now_ms`.\n- `take(mut b, now_ms, cost) -> bool`: refills up to `now_ms`; if `cost <= b.tokens`, deducts `cost` and returns `true`, else returns `false`.\n- `available(mut b, now_ms) -> u64`: refills up to `now_ms` and returns current whole `tokens`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_bucket`.\nDefine:\n```blood\npub struct Bucket { ... }\npub fn new_bucket(cap: u64, rate_per_sec: u64, start_ms: u64) -> Bucket\npub fn take(mut b: Bucket, now_ms: u64, cost: u64) -> bool\npub fn available(mut b: Bucket, now_ms: u64) -> u64\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub struct Bucket { ... }\npub fn new_bucket(cap: u64, rate_per_sec: u64, start_ms: u64) -> Bucket\npub fn take(b: &mut Bucket, now_ms: u64, cost: u64) -> bool\npub fn available(b: &mut Bucket, now_ms: u64) -> u64\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["rate-limiter", "integer-math", "state", "property-test"]
+}

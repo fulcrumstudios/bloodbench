@@ -1,0 +1,23 @@
+namespace task_book
+
+@derive(Copy, Eq, Show)
+pub enum Side {
+    Buy,
+    Sell,
+}
+
+@derive(Copy, Eq, Show)
+pub struct Order {
+    pub id: u64,
+    pub side: Side,
+    pub price: u64,
+    pub qty: u64,
+}
+
+@derive(Copy, Eq, Show)
+pub struct Fill {
+    pub buy_id: u64,
+    pub sell_id: u64,
+    pub price: u64,
+    pub qty: u64,
+}

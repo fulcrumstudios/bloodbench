@@ -1,0 +1,11 @@
+namespace task_retry
+
+@derive(Copy, Eq, Show)
+pub enum FetchFailed {
+    Fatal,
+    Exhausted,
+}
+
+pub fn fetch_with_backoff(max_attempts: u64, base_ms: u64) -> str needs { RemoteApi, Sleeper } fails { FetchFailed } {
+    fail .Exhausted
+}

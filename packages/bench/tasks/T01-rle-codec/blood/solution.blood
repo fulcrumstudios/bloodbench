@@ -1,0 +1,14 @@
+namespace task_rle
+
+@derive(Copy, Eq, Show)
+pub struct Malformed {
+    pub at: u64
+}
+
+pub fn encode(input: str) -> str {
+    ""
+}
+
+pub fn decode(input: str) -> str fails { Malformed } {
+    fail Malformed { at: 0 }
+}

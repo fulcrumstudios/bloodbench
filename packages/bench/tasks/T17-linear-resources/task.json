@@ -1,0 +1,22 @@
+{
+  "id": "T17-linear-resources",
+  "title": "Linear Transaction Guard (linear struct & Mandatory Consumption)",
+  "tier": "T17-linear-resources",
+  "difficulty": "hard",
+  "description": "Implement a linear transaction handle that must be explicitly committed or rolled back on every control-flow path, plus a checked delta applicator.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a linear transactional balance guard (`Tx`):\n- `Tx` MUST be declared as a `linear struct` in Blood (cannot be silently dropped; must be explicitly consumed by `commit` or `rollback`).\n- `begin_tx(initial_balance)`: opens a `Tx` storing both `original = initial_balance` and `pending = initial_balance`.\n- `commit_tx(move tx) -> u64`: consumes `tx` and returns `pending`.\n- `rollback_tx(move tx) -> u64`: consumes `tx` and returns `original`.\n- `apply_deltas(initial_balance, deltas) -> u64 fails { Underflow }`:\n  - Opens a `Tx` via `begin_tx(initial_balance)`.\n  - Iterates over `deltas` (signed `i64`): for each `d`, computes `pending + d`. If the result would be `< 0`, MUST explicitly call `rollback_tx(move tx)` (consuming the linear `Tx`!) and fail with `Underflow { step: index }`.\n  - If all deltas succeed without dropping below `0`, commits via `commit_tx(move tx)` and returns the final balance.",
+    "bloodSignatureHint": "Namespace must be `namespace task_linear`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct Underflow { pub step: u64 }\n\npub linear struct Tx { ... }\npub fn begin_tx(initial: u64) -> Tx\npub fn commit_tx(move tx: Tx) -> u64\npub fn rollback_tx(move tx: Tx) -> u64\npub fn apply_deltas(initial: u64, deltas: Vec<i64>) -> u64 fails { Underflow }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Underflow { pub step: usize }\n\npub struct Tx { ... }\npub fn begin_tx(initial: u64) -> Tx\npub fn commit_tx(tx: Tx) -> u64\npub fn rollback_tx(tx: Tx) -> u64\npub fn apply_deltas(initial: u64, deltas: Vec<i64>) -> Result<u64, Underflow>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["linear", "ownership", "move", "transactions", "errors"]
+}

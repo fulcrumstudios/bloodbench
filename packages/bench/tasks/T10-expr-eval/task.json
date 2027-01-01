@@ -1,0 +1,22 @@
+{
+  "id": "T10-expr-eval",
+  "title": "Recursive Expression AST Evaluator (Boxed Enums & Typed Errors)",
+  "tier": "T10-recursive-enums",
+  "difficulty": "hard",
+  "description": "Evaluate a recursive arithmetic AST with uniquely-owned Box<Expr> nodes and typed DivByZero errors without lifetimes or garbage collection.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a recursive arithmetic expression evaluator:\n- `EvalError` enum with variant `DivByZero`.\n- `Expr` recursive enum with variants: `Num(i64)`, `Neg(Box<Expr>)`, `Add(Box<Expr>, Box<Expr>)`, `Sub(Box<Expr>, Box<Expr>)`, `Mul(Box<Expr>, Box<Expr>)`, `Div(Box<Expr>, Box<Expr>)`.\n- `eval(e)` evaluates the tree left-to-right using truncating integer division for `Div`. If the right operand of `Div` evaluates to `0`, fail with `EvalError.DivByZero`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_expr`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub enum EvalError { DivByZero }\n\npub enum Expr {\n    Num(i64),\n    Neg(Box<Expr>),\n    Add(Box<Expr>, Box<Expr>),\n    Sub(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n    Div(Box<Expr>, Box<Expr>),\n}\n\npub fn eval(e: Expr) -> i64 fails { EvalError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum EvalError { DivByZero }\n\npub enum Expr {\n    Num(i64),\n    Neg(Box<Expr>),\n    Add(Box<Expr>, Box<Expr>),\n    Sub(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n    Div(Box<Expr>, Box<Expr>),\n}\n\npub fn eval(e: &Expr) -> Result<i64, EvalError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["ast", "recursive-enum", "box", "match", "errors"]
+}

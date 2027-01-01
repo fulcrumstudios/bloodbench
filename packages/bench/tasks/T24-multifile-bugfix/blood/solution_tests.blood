@@ -1,0 +1,28 @@
+namespace task_book
+
+test "order book enforces price-time priority, partial fills, and multi-level sweeps" {
+    let b = new_book()
+    assert submit(mut b, Order { id: 1, side: .Sell, price: 105, qty: 10 }).len() == 0
+    assert submit(mut b, Order { id: 2, side: .Sell, price: 100, qty: 5 }).len() == 0
+    assert submit(mut b, Order { id: 3, side: .Sell, price: 100, qty: 8 }).len() == 0
+    assert resting_count(b) == 3
+
+    // Incoming Buy 105 qty 15 sweeps id=2 (5@100), id=3 (8@100), and partial id=1 (2@105)
+    let fills = submit(mut b, Order { id: 4, side: .Buy, price: 105, qty: 15 })
+    assert fills.len() == 3
+    assert fills[0] == Fill { buy_id: 4, sell_id: 2, price: 100, qty: 5 }
+    assert fills[1] == Fill { buy_id: 4, sell_id: 3, price: 100, qty: 8 }
+    assert fills[2] == Fill { buy_id: 4, sell_id: 1, price: 105, qty: 2 }
+    assert resting_count(b) == 1
+
+    // Resting buy that does not cross, then aggressive sell crosses highest bid first
+    assert submit(mut b, Order { id: 5, side: .Buy, price: 98, qty: 4 }).len() == 0
+    assert submit(mut b, Order { id: 6, side: .Buy, price: 102, qty: 6 }).len() == 0
+    assert resting_count(b) == 3
+
+    let s_fills = submit(mut b, Order { id: 7, side: .Sell, price: 99, qty: 10 })
+    assert s_fills.len() == 1
+    assert s_fills[0] == Fill { buy_id: 6, sell_id: 7, price: 102, qty: 6 }
+    // Remaining 4 of sell id=7 rests (99 > 98)
+    assert resting_count(b) == 3
+}

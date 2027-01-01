@@ -1,0 +1,28 @@
+namespace task_ledger
+
+@derive(Copy, Eq, Show)
+pub enum TransferError {
+    ZeroAmount,
+    SameAccount,
+    UnknownAccount,
+    InsufficientFunds,
+}
+
+pub struct Ledger {
+    accounts: Map<str, u64>,
+}
+
+pub fn new_ledger() -> Ledger {
+    Ledger { accounts: Map.new() }
+}
+
+pub fn deposit(mut ledger: Ledger, account: str, amount: u64) {
+}
+
+pub fn balance(ledger: Ledger, account: str) -> u64 {
+    0
+}
+
+pub fn transfer(mut ledger: Ledger, from: str, to: str, amount: u64) fails { TransferError } {
+    fail .ZeroAmount
+}

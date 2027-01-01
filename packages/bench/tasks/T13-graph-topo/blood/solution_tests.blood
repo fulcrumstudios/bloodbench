@@ -1,0 +1,39 @@
+namespace task_topo
+
+test "topo sort returns lexicographically smallest valid order" {
+    let empty = topo_sort(0, [])?
+    assert empty.len() == 0
+
+    // 5 -> 2, 5 -> 0, 4 -> 0, 4 -> 1, 2 -> 3, 3 -> 1 (plus duplicate edge)
+    let order = topo_sort(6, [
+        Edge { from: 5, to: 2 },
+        Edge { from: 5, to: 0 },
+        Edge { from: 4, to: 0 },
+        Edge { from: 4, to: 1 },
+        Edge { from: 2, to: 3 },
+        Edge { from: 3, to: 1 },
+        Edge { from: 5, to: 2 },
+    ])?
+    assert order.len() == 6
+    assert order[0] == 4
+    assert order[1] == 5
+    assert order[2] == 0
+    assert order[3] == 2
+    assert order[4] == 3
+    assert order[5] == 1
+}
+
+test "topo sort detects cycles, self loops, and out-of-range nodes" {
+    let cyc: Result<Vec<u64>, GraphError> = try topo_sort(3, [
+        Edge { from: 0, to: 1 },
+        Edge { from: 1, to: 2 },
+        Edge { from: 2, to: 0 },
+    ])
+    assert cyc == .Err(.CycleDetected)
+
+    let self_loop: Result<Vec<u64>, GraphError> = try topo_sort(2, [Edge { from: 1, to: 1 }])
+    assert self_loop == .Err(.CycleDetected)
+
+    let bad: Result<Vec<u64>, GraphError> = try topo_sort(2, [Edge { from: 0, to: 5 }])
+    assert bad == .Err(.InvalidNode)
+}

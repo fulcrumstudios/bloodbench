@@ -1,0 +1,24 @@
+namespace task_json
+
+@derive(Copy, Eq, Show)
+pub struct BadEvent {}
+
+@derive(std.Json)
+struct Event {
+    id: u64,
+    kind: str,
+    score: u64,
+}
+
+pub fn boost_event_score(raw_json: str, bonus: u64) -> u64 fails { BadEvent } {
+    let ev = std.json.decode<Event>(raw_json) catch { std.json.Bad { .. } => fail BadEvent {} }
+    if ev.kind.is_empty() {
+        fail BadEvent {}
+    }
+    ev.score + bonus
+}
+
+pub fn encode_event(id: u64, kind: str, score: u64) -> str {
+    let ev = Event { id, kind: kind.clone(), score }
+    std.json.encode(ev)
+}

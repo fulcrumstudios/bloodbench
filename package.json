@@ -1,0 +1,18 @@
+{
+  "name": "@fulcrumstudios/bloodbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BloodBench (multi-model AI coding benchmark for Blood vs Rust) + Blood Repro (multi-version bisect, shrink, and issue workbench).",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "scripts": {
+    "test": "node --test packages/core/taxonomy.test.ts packages/repro/repro.test.ts",
+    "bench": "node packages/bench/cli.ts",
+    "bench:verify": "node packages/bench/cli.ts verify-tasks --blood-version v0.0.29",
+    "bench:site": "node packages/bench/cli.ts build-site",
+    "repro": "node packages/repro/cli.ts",
+    "repro:serve": "node packages/repro/cli.ts serve --port 4317"
+  }
+}

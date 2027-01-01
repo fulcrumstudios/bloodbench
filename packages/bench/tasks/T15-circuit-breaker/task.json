@@ -1,0 +1,22 @@
+{
+  "id": "T15-circuit-breaker",
+  "title": "Stateful Circuit Breaker (State Machine & Typed Errors)",
+  "tier": "T16-circuit-breaker",
+  "difficulty": "hard",
+  "description": "Implement a deterministic Closed/Open/HalfOpen circuit breaker state machine with failure thresholds, cooldown recovery, and half-open probe logic.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a deterministic Circuit Breaker (`Breaker`) with states `Closed`, `Open`, `HalfOpen`:\n- `new_breaker(fail_threshold, cooldown_ms)`: starts in `Closed` with `consecutive_failures = 0`. Assume `fail_threshold >= 1`.\n- `state(b, now_ms) -> BreakerState`: returns `Closed`, `Open` (if tripped and `now_ms < opened_at + cooldown_ms`), or `HalfOpen` (if tripped and `now_ms >= opened_at + cooldown_ms`).\n- `allow_call(mut b, now_ms) -> bool`:\n  - In `Closed`: returns `true`.\n  - In `Open` (while `now_ms < opened_at + cooldown_ms`): returns `false`.\n  - When cooldown has elapsed (`now_ms >= opened_at + cooldown_ms`): transitions to `HalfOpen` and allows ONE probe call (`true`). While a half-open probe is already in flight, additional calls return `false`.\n- `record_success(mut b)`: resets to `Closed` with `consecutive_failures = 0` and clears any in-flight probe.\n- `record_failure(mut b, now_ms)`:\n  - If in `HalfOpen` (probe failed): immediately re-trips to `Open` with `opened_at = now_ms` and clears in-flight probe.\n  - If in `Closed`: increments `consecutive_failures`; if `>= fail_threshold`, trips to `Open` with `opened_at = now_ms`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_breaker`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub enum BreakerState { Closed, Open, HalfOpen }\n\npub struct Breaker { ... }\npub fn new_breaker(fail_threshold: u64, cooldown_ms: u64) -> Breaker\npub fn state(b: Breaker, now_ms: u64) -> BreakerState\npub fn allow_call(mut b: Breaker, now_ms: u64) -> bool\npub fn record_success(mut b: Breaker)\npub fn record_failure(mut b: Breaker, now_ms: u64)\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum BreakerState { Closed, Open, HalfOpen }\n\npub struct Breaker { ... }\npub fn new_breaker(fail_threshold: u64, cooldown_ms: u64) -> Breaker\npub fn state(b: &Breaker, now_ms: u64) -> BreakerState\npub fn allow_call(b: &mut Breaker, now_ms: u64) -> bool\npub fn record_success(b: &mut Breaker)\npub fn record_failure(b: &mut Breaker, now_ms: u64)\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["state-machine", "circuit-breaker", "resilience", "mut"]
+}

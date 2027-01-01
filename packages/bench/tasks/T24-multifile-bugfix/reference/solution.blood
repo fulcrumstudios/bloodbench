@@ -1,0 +1,95 @@
+namespace task_book
+
+pub struct Book {
+    bids: Vec<Order>,
+    asks: Vec<Order>,
+}
+
+pub fn new_book() -> Book {
+    Book { bids: [], asks: [] }
+}
+
+fn remove_at(xs: Vec<Order>, idx: u64) -> Vec<Order> {
+    let out: Vec<Order> = Vec.with_capacity(xs.len() - 1)
+    for i in 0..xs.len() {
+        if i != idx {
+            out.push(xs[i])
+        }
+    }
+    out
+}
+
+pub fn submit(mut book: Book, order: Order) -> Vec<Fill> {
+    let fills: Vec<Fill> = []
+    if order.qty == 0 {
+        return fills
+    }
+    let rem = order.qty
+    match order.side {
+        .Buy => {
+            while rem > 0 {
+                let best: Option<u64> = .None
+                for i in 0..book.asks.len() {
+                    let a = book.asks[i]
+                    if a.price <= order.price {
+                        if best is .Some(bi) {
+                            if a.price < book.asks[bi].price {
+                                best = .Some(i)
+                            }
+                        } else {
+                            best = .Some(i)
+                        }
+                    }
+                }
+                let .Some(bi) = best else { break }
+                let ask = book.asks[bi]
+                let traded = if rem < ask.qty { rem } else { ask.qty }
+                fills.push(Fill { buy_id: order.id, sell_id: ask.id, price: ask.price, qty: traded })
+                rem -= traded
+                if ask.qty == traded {
+                    book.asks = remove_at(book.asks, bi)
+                } else {
+                    book.asks[bi] = Order { id: ask.id, side: ask.side, price: ask.price, qty: ask.qty - traded }
+                }
+            }
+            if rem > 0 {
+                book.bids.push(Order { id: order.id, side: .Buy, price: order.price, qty: rem })
+            }
+        }
+        .Sell => {
+            while rem > 0 {
+                let best: Option<u64> = .None
+                for i in 0..book.bids.len() {
+                    let bid = book.bids[i]
+                    if bid.price >= order.price {
+                        if best is .Some(bi) {
+                            if bid.price > book.bids[bi].price {
+                                best = .Some(i)
+                            }
+                        } else {
+                            best = .Some(i)
+                        }
+                    }
+                }
+                let .Some(bi) = best else { break }
+                let bid = book.bids[bi]
+                let traded = if rem < bid.qty { rem } else { bid.qty }
+                fills.push(Fill { buy_id: bid.id, sell_id: order.id, price: bid.price, qty: traded })
+                rem -= traded
+                if bid.qty == traded {
+                    book.bids = remove_at(book.bids, bi)
+                } else {
+                    book.bids[bi] = Order { id: bid.id, side: bid.side, price: bid.price, qty: bid.qty - traded }
+                }
+            }
+            if rem > 0 {
+                book.asks.push(Order { id: order.id, side: .Sell, price: order.price, qty: rem })
+            }
+        }
+    }
+    fills
+}
+
+pub fn resting_count(book: Book) -> u64 {
+    book.bids.len() + book.asks.len()
+}

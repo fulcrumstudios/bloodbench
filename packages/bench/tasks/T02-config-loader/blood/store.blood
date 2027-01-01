@@ -1,0 +1,5 @@
+namespace task_config
+
+pub service ConfigStore {
+    fn read_text(path: str) -> str fails { NotFound }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "T03-fixed-window",
+  "title": "Fixed-Window Rate Limiter (Mutable State & Property Invariants)",
+  "tier": "T3-property-tape",
+  "difficulty": "medium",
+  "description": "Implement a deterministic fixed-window rate limiter tested against monotonic and out-of-order timestamp streams using Blood's std.Tape property tests.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a deterministic fixed-window rate limiter (`FixedWindow`) with:\n- `new_limiter(limit, window_ms)`: constructs a limiter allowing at most `limit` requests per `window_ms` milliseconds.\n- `allow(mut lim, now_ms) -> bool`:\n  1. If `limit == 0` or `window_ms == 0`, always return `false`.\n  2. On the first accepted call, initialize `window_start = now_ms`, `used = 1`, return `true`.\n  3. If `now_ms < window_start` (out-of-order past timestamp), reject (`false`) without modifying state.\n  4. If `now_ms - window_start >= window_ms`, start a fresh window with `window_start = now_ms`, `used = 1`, return `true`.\n  5. Otherwise (`now_ms - window_start < window_ms`): if `used < limit`, increment `used` and return `true`; else return `false`.\n- `remaining(lim, now_ms) -> u64`: returns how many requests would currently be allowed at `now_ms` without mutating state (`0` if `limit == 0 || window_ms == 0`, `limit` if uninitialized or `now_ms >= window_start + window_ms`, `0` if `now_ms < window_start`, else `limit - used`).",
+    "bloodSignatureHint": "Namespace must be `namespace task_limiter`.\nDefine:\n```blood\npub struct FixedWindow { ... }\npub fn new_limiter(limit: u64, window_ms: u64) -> FixedWindow\npub fn allow(mut lim: FixedWindow, now_ms: u64) -> bool\npub fn remaining(lim: FixedWindow, now_ms: u64) -> u64\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub struct FixedWindow { ... }\npub fn new_limiter(limit: u64, window_ms: u64) -> FixedWindow\npub fn allow(lim: &mut FixedWindow, now_ms: u64) -> bool\npub fn remaining(lim: &FixedWindow, now_ms: u64) -> u64\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["mut", "state", "rate-limiter", "property-test"]
+}

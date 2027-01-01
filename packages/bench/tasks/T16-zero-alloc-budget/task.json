@@ -1,0 +1,22 @@
+{
+  "id": "T16-zero-alloc-budget",
+  "title": "Zero-Allocation Log KV Scanner (@budget Enforced)",
+  "tier": "T16-zero-alloc-budget",
+  "difficulty": "hard",
+  "description": "Scan a multi-line key=value log string and sum unsigned integer values for a target key with ZERO heap allocations and ZERO buffer copies, strictly enforced at runtime by @budget(max_heap_allocs: 0, max_buffer_copies: 0).",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `sum_kv_field(blob, target_key) -> u64`:\n- `blob` contains whitespace-separated tokens (ASCII space ` `, tab `\\t`, `\\n`, `\\r`), where some tokens have the form `<key>=<value>`.\n- Find every token whose `<key>` exactly equals `target_key` (non-empty) and whose `<value>` consists exclusively of 1 or more ASCII digits (`0-9`) fitting in `u64`.\n- Ignore tokens without `=`, tokens with non-digit values (like `bytes=abc` or `bytes=-5`), partial key matches (like `max_bytes=10` when `target_key` is `bytes`), and empty values (`bytes=`).\n- Return the sum of all matching unsigned integer values.\n- CRITICAL BLOOD CONSTRAINT: Hidden tests wrap `sum_kv_field` in `@budget(max_heap_allocs: 0, max_buffer_copies: 0)`. You MUST scan bytes directly by index — calling `.split()`, `.lines()`, `.clone()`, or creating a `Vec` will TRAP with `heap_budget_exceeded`!",
+    "bloodSignatureHint": "Namespace must be `namespace task_zero_alloc`.\nDefine:\n```blood\npub fn sum_kv_field(blob: str, target_key: str) -> u64\n```",
+    "rustSignatureHint": "Define in `src/lib.rs` (avoid unnecessary allocations):\n```rust\npub fn sum_kv_field(blob: &str, target_key: &str) -> u64\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["zero-alloc", "budget", "bytes", "performance"]
+}

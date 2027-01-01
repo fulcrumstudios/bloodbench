@@ -1,0 +1,22 @@
+{
+  "id": "T02-config-loader",
+  "title": "Port Config Loader (Typed Service Effect & Layer Injection)",
+  "tier": "T2-typed-effects",
+  "difficulty": "medium",
+  "description": "Read a port number from a pure typed ConfigStore service using Blood's needs/provide effect system, skipping blanks and '#' comments, with fallback on missing or invalid values.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `load_port(path, fallback)` which:\n1. Reads UTF-8 text from `path` via the provided text store service/trait.\n2. Scans lines in order, trimming surrounding ASCII whitespace on each line.\n3. Skips empty lines and comment lines starting with `#`.\n4. Parses the FIRST remaining non-empty, non-comment line as an unsigned integer.\n5. If that integer is in the valid TCP port range `1..=65535`, return it.\n6. In ALL other cases (missing entry, only comments/blanks, malformed number, `0`, or `> 65535`), return `fallback`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_config`.\nAnother file `store.blood` in the same package already defines:\n```blood\npub service ConfigStore {\n    fn read_text(path: str) -> str fails { NotFound }\n}\n```\nDo NOT redefine `ConfigStore`. Implement in `solution.blood`:\n```blood\npub fn load_port(path: str, fallback: u64) -> u64 needs { ConfigStore }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub trait TextFs {\n    fn read_text(&self, path: &str) -> Result<String, String>;\n}\n\npub fn load_port<F: TextFs>(fs: &F, path: &str, fallback: u64) -> u64\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["effects", "needs", "service", "layer", "parsing"]
+}

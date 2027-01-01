@@ -1,0 +1,23 @@
+{
+  "id": "T18-wal-recovery",
+  "title": "Binary WAL Frame Codec & Torn-Tail Recovery (@overflow(wrap))",
+  "tier": "T18-wal-recovery",
+  "difficulty": "hard",
+  "description": "Encode and replay binary Write-Ahead Log records with FNV-1a checksums and graceful torn-tail / corruption recovery.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a binary Write-Ahead Log (WAL) encoder & crash-recovery replayer:\n- Record wire format (little-endian):\n  - `payload`: `[op: u8][klen: u16_le][vlen: u16_le][key_bytes][val_bytes]` where `op = 1` means SET `(key, val)` and `op = 2` means DEL `key` (`vlen = 0`).\n  - Frame: `[payload_len: u32_le][fnv1a_32(payload): u32_le][payload]`\n  - `fnv1a_32` uses offset basis `2166136261` (`0x811c9dc5`) and prime `16777619` (`0x01000193`), wrapping 32-bit multiplication (`@overflow(wrap)` in Blood / `wrapping_mul` in Rust): for each byte `b`, `h = (h ^ b) * prime`.\n- `append_set(mut log, key, val)`: appends one SET frame.\n- `append_del(mut log, key)`: appends one DEL frame (`vlen = 0`).\n- `replay_wal(raw) -> Map<str, str>`: decodes frames sequentially from offset 0. Stops cleanly (returning the state recovered so far) at the FIRST truncated frame, invalid `op` (not 1 or 2), invalid UTF-8, length mismatch, or checksum mismatch.",
+    "bloodSignatureHint": "Namespace must be `namespace task_wal`.\nRemember Blood traps integer overflow by default — annotate your FNV-1a helper with `@overflow(wrap)`!\nDefine:\n```blood\npub fn append_set(mut log: std.bytes.Bytes, key: str, val: str)\npub fn append_del(mut log: std.bytes.Bytes, key: str)\npub fn replay_wal(raw: [u8]) -> Map<str, str>\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\nuse std::collections::HashMap;\npub fn append_set(log: &mut Vec<u8>, key: &str, val: &str)\npub fn append_del(log: &mut Vec<u8>, key: &str)\npub fn replay_wal(raw: &[u8]) -> HashMap<String, String>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["wal", "binary", "overflow-wrap", "checksum", "recovery"]
+}

@@ -1,0 +1,5 @@
+namespace task_path
+
+pub fn canonicalize_posix(path: str) -> str {
+    ""
+}

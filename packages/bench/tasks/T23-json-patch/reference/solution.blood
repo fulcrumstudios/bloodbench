@@ -1,0 +1,44 @@
+namespace task_patch
+
+@derive(Copy, Eq, Show)
+pub enum PatchError {
+    InvalidJson,
+    InvalidOp,
+    KeyExists,
+    KeyMissing,
+}
+
+@derive(std.Json)
+struct PatchOp {
+    op: str,
+    key: str,
+    value: str,
+}
+
+pub fn apply_patch_json(mut doc: Map<str, str>, patch_json: str) fails { PatchError } {
+    let ops = std.json.decode<Vec<PatchOp>>(patch_json) catch {
+        std.json.Bad { .. } => fail .InvalidJson
+    }
+    let staged = doc.clone()
+    for i in 0..ops.len() {
+        let op = ops[i].op
+        let k = ops[i].key
+        let v = ops[i].value
+        match op {
+            "add" => {
+                if staged.contains(k) { fail .KeyExists }
+                staged.insert(k.clone(), v.clone())
+            }
+            "replace" => {
+                if !staged.contains(k) { fail .KeyMissing }
+                staged.insert(k.clone(), v.clone())
+            }
+            "remove" => {
+                if !staged.contains(k) { fail .KeyMissing }
+                let _ = staged.remove(k)
+            }
+            _ => fail .InvalidOp,
+        }
+    }
+    doc = move staged
+}

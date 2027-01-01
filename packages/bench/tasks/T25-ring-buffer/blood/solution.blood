@@ -1,0 +1,12 @@
+namespace task_ring
+
+pub struct Ring {
+    cap: u64,
+}
+
+pub fn new_ring(cap: u64) -> Ring { Ring { cap } }
+pub fn len(r: Ring) -> u64 { 0 }
+pub fn is_full(r: Ring) -> bool { true }
+pub fn peek(r: Ring) -> Option<u64> { .None }
+pub fn push(mut r: Ring, val: u64) -> bool { false }
+pub fn pop(mut r: Ring) -> Option<u64> { .None }

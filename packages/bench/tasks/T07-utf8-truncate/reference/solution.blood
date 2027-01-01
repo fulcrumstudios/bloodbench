@@ -1,0 +1,9 @@
+namespace task_utf8
+
+pub fn truncate_utf8(s: str, max_bytes: u64) -> str {
+    if max_bytes >= s.len() {
+        return s.clone()
+    }
+    let cut = s.floor_char_boundary(max_bytes)
+    s[0..cut].clone()
+}

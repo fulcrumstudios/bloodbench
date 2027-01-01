@@ -1,0 +1,23 @@
+{
+  "id": "T20-path-canonical",
+  "title": "POSIX Path Canonicalizer (Stack Semantics & Idempotency Property)",
+  "tier": "T20-path-canonical",
+  "difficulty": "medium",
+  "description": "Normalize POSIX paths resolving '.', '..', and repeated slashes without using std.path.normalize, verified with std.Tape idempotency.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `canonicalize_posix(path)` from scratch (do NOT call `std.path.normalize`):\n- Collapse repeated `/` separators and ignore `.` segments.\n- For absolute paths (starting with `/`): `..` pops the previous segment or clamps at `/` (never emits `..`). Root normalizes to `\"/\"`. No trailing slash except `\"/\"` itself.\n- For relative paths: `..` pops a preceding normal segment, or is preserved as leading `..` when the stack is empty or already ends in `..`. An empty normalized relative path becomes `\".\"`.\n- Examples: `\"/a/./b/../../c/\"` -> `\"/c\"`, `\"/../../\"` -> `\"/\"`, `\"a/b/../../..\"` -> `\"..\"`, `\"./a/..\"` -> `\".\"`, `\"\"` -> `\".\"`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_path`.\nDo NOT use `std.path`.\nDefine:\n```blood\npub fn canonicalize_posix(path: str) -> str\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub fn canonicalize_posix(path: &str) -> String\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern ", "std.path"]
+  },
+  "tags": ["path", "stack", "strings", "idempotency", "property-test"]
+}

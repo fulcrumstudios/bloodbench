@@ -1,0 +1,62 @@
+namespace task_tpl
+
+@derive(Eq, Show)
+pub enum TplError {
+    UnclosedTag { at: u64 },
+    UnexpectedClose { at: u64 },
+    EmptyKey { at: u64 },
+    MissingKey { key: str },
+}
+
+pub fn render_template(tpl: str, vars: Map<str, str>) -> str fails { TplError } {
+    let n = tpl.len()
+    let out = std.bytes.Bytes.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        if tpl.byte(i) == 92 && i + 2 < n {
+            let b1 = tpl.byte(i + 1)
+            let b2 = tpl.byte(i + 2)
+            if (b1 == 123 && b2 == 123) || (b1 == 125 && b2 == 125) {
+                out.push_byte(b1)
+                out.push_byte(b2)
+                i += 3
+                continue
+            }
+        }
+        if i + 1 < n && tpl.byte(i) == 125 && tpl.byte(i + 1) == 125 {
+            fail .UnexpectedClose { at: i }
+        }
+        if i + 1 < n && tpl.byte(i) == 123 && tpl.byte(i + 1) == 123 {
+            let start = i
+            i += 2
+            let body_start = i
+            let found_close: Option<u64> = .None
+            while i + 1 < n {
+                if tpl.byte(i) == 123 && tpl.byte(i + 1) == 123 {
+                    fail .UnclosedTag { at: start }
+                }
+                if tpl.byte(i) == 125 && tpl.byte(i + 1) == 125 {
+                    found_close = .Some(i)
+                    break
+                }
+                i += 1
+            }
+            let .Some(close_pos) = found_close else {
+                fail .UnclosedTag { at: start }
+            }
+            let key = tpl[body_start..close_pos].trim()
+            if key.is_empty() {
+                fail .EmptyKey { at: start }
+            }
+            let .Some(val) = vars.lookup(key) else {
+                fail .MissingKey { key: key.clone() }
+            }
+            out.push_str(val)
+            i = close_pos + 2
+            continue
+        }
+        out.push_byte(tpl.byte(i))
+        i += 1
+    }
+    out.to_str() ?? ""
+}

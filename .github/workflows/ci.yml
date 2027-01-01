@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Blood toolchains
+        uses: actions/cache@v4
+        with:
+          path: .toolchains
+          key: blood-toolchains-v0.0.28-v0.0.29-${{ runner.os }}
+
+      - name: Pre-cache Blood v0.0.28 and v0.0.29
+        run: |
+          node -e '
+            import("./packages/core/toolchain.ts").then(async ({ ensureToolchain }) => {
+              await ensureToolchain(process.cwd(), "v0.0.28");
+              await ensureToolchain(process.cwd(), "v0.0.29");
+            });
+          '
+
+      - name: Run Core & Blood Repro test suite
+        run: npm test
+
+      - name: Verify all BloodBench tasks (Blood v0.0.29 + Rust)
+        run: npm run bench:verify

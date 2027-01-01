@@ -1,0 +1,2013 @@
+{
+  "generatedAt": "2027-01-01T00:08:40.166Z",
+  "totalEvaluations": 130,
+  "taskIds": [
+    "T01-rle-codec",
+    "T02-config-loader",
+    "T06-json-events",
+    "T09-retry-backoff",
+    "T13-graph-topo",
+    "T16-zero-alloc-budget",
+    "T17-linear-resources",
+    "T18-wal-recovery",
+    "T19-cron-matcher",
+    "T20-path-canonical",
+    "T21-token-bucket",
+    "T22-mini-template",
+    "T23-json-patch",
+    "T24-multifile-bugfix",
+    "T25-ring-buffer"
+  ],
+  "globalBloodTraps": {
+    "rust_habit": 28,
+    "ownership_error": 15,
+    "syntax_or_type_error": 13,
+    "effect_error": 13
+  },
+  "rows": [
+    {
+      "key": "cli-claude:claude-opus-5-6|rust|no-skill|rustc",
+      "modelId": "claude-opus-5-6",
+      "provider": "cli-claude",
+      "lang": "rust",
+      "condition": "no-skill",
+      "compilerVersion": "rustc",
+      "maxTurns": 3,
+      "total": 15,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 1355,
+      "avgTokens": 76931,
+      "totalCostUsd": 1.7657,
+      "avgLatencySec": 12.7,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1049,
+          "modelMs": 11997
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 684,
+          "modelMs": 9963
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 3904,
+          "modelMs": 29774
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 547,
+          "modelMs": 7069
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 788,
+          "modelMs": 9138
+        },
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1069,
+          "modelMs": 11144
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1384,
+          "modelMs": 13064
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2007,
+          "modelMs": 16020
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1100,
+          "modelMs": 11322
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 465,
+          "modelMs": 6478
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 893,
+          "modelMs": 9258
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 928,
+          "modelMs": 10484
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 3738,
+          "modelMs": 26816
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1029,
+          "modelMs": 10006
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 734,
+          "modelMs": 8102
+        }
+      }
+    },
+    {
+      "key": "cli-codex:gpt-6.3-astra|blood|with-skill|v0.0.29",
+      "modelId": "gpt-6.3-astra",
+      "provider": "cli-codex",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 15,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 458,
+      "avgTokens": 21398,
+      "totalCostUsd": 0,
+      "avgLatencySec": 14.5,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 411,
+          "modelMs": 14022
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 155,
+          "modelMs": 9985
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 232,
+          "modelMs": 11456
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 273,
+          "modelMs": 11528
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 705,
+          "modelMs": 19119
+        },
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 487,
+          "modelMs": 15465
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 423,
+          "modelMs": 13604
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 797,
+          "modelMs": 20599
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 911,
+          "modelMs": 22805
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 220,
+          "modelMs": 9074
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 492,
+          "modelMs": 14743
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 576,
+          "modelMs": 16360
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 358,
+          "modelMs": 13384
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 526,
+          "modelMs": 15224
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 310,
+          "modelMs": 10846
+        }
+      }
+    },
+    {
+      "key": "cli-claude:claude-sonnet-5-6|blood|with-skill|v0.0.29",
+      "modelId": "claude-sonnet-5-6",
+      "provider": "cli-claude",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 10,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 1733,
+      "avgTokens": 87715,
+      "totalCostUsd": 1.5696,
+      "avgLatencySec": 15.2,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 988,
+          "modelMs": 9736
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1372,
+          "modelMs": 12792
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2704,
+          "modelMs": 20863
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2696,
+          "modelMs": 21321
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1242,
+          "modelMs": 12359
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1531,
+          "modelMs": 15509
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2075,
+          "modelMs": 17365
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1654,
+          "modelMs": 14531
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2227,
+          "modelMs": 17786
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 845,
+          "modelMs": 9725
+        }
+      }
+    },
+    {
+      "key": "cli-codex:gpt-6.3-astra|rust|no-skill|rustc",
+      "modelId": "gpt-6.3-astra",
+      "provider": "cli-codex",
+      "lang": "rust",
+      "condition": "no-skill",
+      "compilerVersion": "rustc",
+      "maxTurns": 3,
+      "total": 15,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 584,
+      "avgTokens": 15140,
+      "totalCostUsd": 0,
+      "avgLatencySec": 16.6,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 389,
+          "modelMs": 12832
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 180,
+          "modelMs": 9147
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1991,
+          "modelMs": 45916
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 252,
+          "modelMs": 9633
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 333,
+          "modelMs": 12307
+        },
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 411,
+          "modelMs": 12842
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 417,
+          "modelMs": 12692
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 774,
+          "modelMs": 19549
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 552,
+          "modelMs": 16184
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 162,
+          "modelMs": 7769
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 347,
+          "modelMs": 11803
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 475,
+          "modelMs": 14655
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1568,
+          "modelMs": 36516
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 616,
+          "modelMs": 17302
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 289,
+          "modelMs": 10148
+        }
+      }
+    },
+    {
+      "key": "cli-claude:claude-opus-5-6|blood|with-skill|v0.0.29",
+      "modelId": "claude-opus-5-6",
+      "provider": "cli-claude",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 15,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 1759,
+      "avgTokens": 87390,
+      "totalCostUsd": 3.6269,
+      "avgLatencySec": 18.4,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1459,
+          "modelMs": 18031
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 962,
+          "modelMs": 12745
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 795,
+          "modelMs": 12948
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1150,
+          "modelMs": 14071
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2549,
+          "modelMs": 23968
+        },
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1331,
+          "modelMs": 15216
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1656,
+          "modelMs": 17571
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 3306,
+          "modelMs": 30310
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2695,
+          "modelMs": 24257
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1161,
+          "modelMs": 14232
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1709,
+          "modelMs": 16775
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 2239,
+          "modelMs": 20642
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1163,
+          "modelMs": 13257
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 3108,
+          "modelMs": 29554
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 1102,
+          "modelMs": 12502
+        }
+      }
+    },
+    {
+      "key": "t3-antigravity:gemini-4-neon|blood|with-skill|v0.0.29",
+      "modelId": "gemini-4-neon",
+      "provider": "t3-antigravity",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 1,
+      "total": 10,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 0,
+      "avgTokens": 0,
+      "totalCostUsd": 0,
+      "avgLatencySec": 35.4,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 35400
+        }
+      }
+    },
+    {
+      "key": "t3-antigravity:gemini-4-carbon|blood|with-skill|v0.0.29",
+      "modelId": "gemini-4-carbon",
+      "provider": "t3-antigravity",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 1,
+      "total": 10,
+      "passAt1": 100,
+      "passAtN": 100,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 0,
+      "avgTokens": 0,
+      "totalCostUsd": 0,
+      "avgLatencySec": 82.2,
+      "trapCounts": {},
+      "topTraps": "none",
+      "tasks": {
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 1,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 0,
+          "modelMs": 82200
+        }
+      }
+    },
+    {
+      "key": "cli-codex:gpt-6.2-sol|blood|with-skill|v0.0.29",
+      "modelId": "gpt-6.2-sol",
+      "provider": "cli-codex",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 10,
+      "passAt1": 90,
+      "passAtN": 100,
+      "avgTurnsToPass": 1.1,
+      "avgOutputTokens": 505,
+      "avgTokens": 25760,
+      "totalCostUsd": 0,
+      "avgLatencySec": 15.3,
+      "trapCounts": {
+        "syntax_or_type_error": 1
+      },
+      "topTraps": "syntax_or_type_error (1)",
+      "tasks": {
+        "T16-zero-alloc-budget": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 431,
+          "modelMs": 12897
+        },
+        "T17-linear-resources": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 276,
+          "modelMs": 10211
+        },
+        "T18-wal-recovery": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 758,
+          "modelMs": 20020
+        },
+        "T19-cron-matcher": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 830,
+          "modelMs": 21142
+        },
+        "T20-path-canonical": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 183,
+          "modelMs": 8067
+        },
+        "T21-token-bucket": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 838,
+          "modelMs": 27452
+        },
+        "T22-mini-template": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 652,
+          "modelMs": 17910
+        },
+        "T23-json-patch": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 273,
+          "modelMs": 9817
+        },
+        "T24-multifile-bugfix": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 488,
+          "modelMs": 14438
+        },
+        "T25-ring-buffer": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 323,
+          "modelMs": 11223
+        }
+      }
+    },
+    {
+      "key": "cli-ollama:gemma4:12b|rust|no-skill|rustc",
+      "modelId": "gemma4:12b",
+      "provider": "cli-ollama",
+      "lang": "rust",
+      "condition": "no-skill",
+      "compilerVersion": "rustc",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 80,
+      "passAtN": 80,
+      "avgTurnsToPass": 1,
+      "avgOutputTokens": 681,
+      "avgTokens": 1600,
+      "totalCostUsd": 0,
+      "avgLatencySec": 5.4,
+      "trapCounts": {
+        "syntax_or_type_error": 3
+      },
+      "topTraps": "syntax_or_type_error (3)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 614,
+          "modelMs": 4782
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 275,
+          "modelMs": 2512
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 985,
+          "modelMs": 7527
+        },
+        "T09-retry-backoff": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "syntax_or_type_error"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error",
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 1053,
+          "modelMs": 8552
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 477,
+          "modelMs": 3543
+        }
+      }
+    },
+    {
+      "key": "cli-ollama:qwen3.5:9b|rust|no-skill|rustc",
+      "modelId": "qwen3.5:9b",
+      "provider": "cli-ollama",
+      "lang": "rust",
+      "condition": "no-skill",
+      "compilerVersion": "rustc",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 40,
+      "passAtN": 80,
+      "avgTurnsToPass": 1.75,
+      "avgOutputTokens": 2452,
+      "avgTokens": 6388,
+      "totalCostUsd": 0,
+      "avgLatencySec": 33,
+      "trapCounts": {
+        "syntax_or_type_error": 5,
+        "logic_or_property_fail": 1
+      },
+      "topTraps": "syntax_or_type_error (5), logic_or_property_fail (1)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": true,
+          "solvedAtTurn": 2,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 2998,
+          "modelMs": 40287
+        },
+        "T02-config-loader": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 296,
+          "modelMs": 3981
+        },
+        "T06-json-events": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "test",
+          "traps": [
+            "logic_or_property_fail"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error",
+            "logic_or_property_fail"
+          ],
+          "outputTokens": 6638,
+          "modelMs": 89557
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 0,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [],
+          "outputTokens": 309,
+          "modelMs": 4200
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 2017,
+          "modelMs": 26908
+        }
+      }
+    },
+    {
+      "key": "cli-claude:claude-opus-5-6|blood|no-skill|v0.0.29",
+      "modelId": "claude-opus-5-6",
+      "provider": "cli-claude",
+      "lang": "blood",
+      "condition": "no-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 0,
+      "passAtN": 60,
+      "avgTurnsToPass": 2.33,
+      "avgOutputTokens": 2961,
+      "avgTokens": 201490,
+      "totalCostUsd": 2.077,
+      "avgLatencySec": 34.2,
+      "trapCounts": {
+        "rust_habit": 7,
+        "ownership_error": 6,
+        "syntax_or_type_error": 1,
+        "effect_error": 2
+      },
+      "topTraps": "rust_habit (7), ownership_error (6), effect_error (2)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "rust_habit",
+            "ownership_error",
+            "rust_habit"
+          ],
+          "outputTokens": 4299,
+          "modelMs": 48581
+        },
+        "T02-config-loader": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "effect_error"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "syntax_or_type_error",
+            "effect_error"
+          ],
+          "outputTokens": 3103,
+          "modelMs": 37053
+        },
+        "T06-json-events": {
+          "passed": true,
+          "solvedAtTurn": 2,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "effect_error"
+          ],
+          "outputTokens": 1772,
+          "modelMs": 26670
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error"
+          ],
+          "outputTokens": 1990,
+          "modelMs": 25613
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error"
+          ],
+          "outputTokens": 3639,
+          "modelMs": 33217
+        }
+      }
+    },
+    {
+      "key": "cli-codex:gpt-6.3-astra|blood|no-skill|v0.0.29",
+      "modelId": "gpt-6.3-astra",
+      "provider": "cli-codex",
+      "lang": "blood",
+      "condition": "no-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 0,
+      "passAtN": 40,
+      "avgTurnsToPass": 2,
+      "avgOutputTokens": 1058,
+      "avgTokens": 40012,
+      "totalCostUsd": 0,
+      "avgLatencySec": 34.6,
+      "trapCounts": {
+        "rust_habit": 6,
+        "ownership_error": 4,
+        "syntax_or_type_error": 4
+      },
+      "topTraps": "rust_habit (6), ownership_error (4), syntax_or_type_error (4)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "syntax_or_type_error"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "syntax_or_type_error",
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 1909,
+          "modelMs": 55712
+        },
+        "T02-config-loader": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "rust_habit",
+            "rust_habit"
+          ],
+          "outputTokens": 1137,
+          "modelMs": 37573
+        },
+        "T06-json-events": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "ownership_error"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error",
+            "ownership_error"
+          ],
+          "outputTokens": 781,
+          "modelMs": 30257
+        },
+        "T09-retry-backoff": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error"
+          ],
+          "outputTokens": 501,
+          "modelMs": 19873
+        },
+        "T13-graph-topo": {
+          "passed": true,
+          "solvedAtTurn": 1,
+          "maxTurns": 3,
+          "stage": "passed",
+          "traps": [
+            "none"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error"
+          ],
+          "outputTokens": 960,
+          "modelMs": 29591
+        }
+      }
+    },
+    {
+      "key": "cli-ollama:qwen3.5:9b|blood|with-skill|v0.0.29",
+      "modelId": "qwen3.5:9b",
+      "provider": "cli-ollama",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 0,
+      "passAtN": 0,
+      "avgTurnsToPass": null,
+      "avgOutputTokens": 1444,
+      "avgTokens": 25778,
+      "totalCostUsd": 0,
+      "avgLatencySec": 22.8,
+      "trapCounts": {
+        "rust_habit": 9,
+        "ownership_error": 3,
+        "effect_error": 6
+      },
+      "topTraps": "rust_habit (9), effect_error (6), ownership_error (3)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit",
+            "ownership_error"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "rust_habit",
+            "ownership_error",
+            "rust_habit",
+            "ownership_error"
+          ],
+          "outputTokens": 1864,
+          "modelMs": 35058
+        },
+        "T02-config-loader": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "effect_error"
+          ],
+          "allTurnTraps": [
+            "effect_error",
+            "effect_error",
+            "effect_error"
+          ],
+          "outputTokens": 954,
+          "modelMs": 15130
+        },
+        "T06-json-events": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "rust_habit",
+            "rust_habit"
+          ],
+          "outputTokens": 1654,
+          "modelMs": 23848
+        },
+        "T09-retry-backoff": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "effect_error"
+          ],
+          "allTurnTraps": [
+            "effect_error",
+            "effect_error",
+            "effect_error"
+          ],
+          "outputTokens": 932,
+          "modelMs": 13931
+        },
+        "T13-graph-topo": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "rust_habit",
+            "rust_habit"
+          ],
+          "outputTokens": 1814,
+          "modelMs": 25851
+        }
+      }
+    },
+    {
+      "key": "cli-ollama:gemma4:12b|blood|with-skill|v0.0.29",
+      "modelId": "gemma4:12b",
+      "provider": "cli-ollama",
+      "lang": "blood",
+      "condition": "with-skill",
+      "compilerVersion": "v0.0.29",
+      "maxTurns": 3,
+      "total": 5,
+      "passAt1": 0,
+      "passAtN": 0,
+      "avgTurnsToPass": null,
+      "avgOutputTokens": 5407,
+      "avgTokens": 30440,
+      "totalCostUsd": 0,
+      "avgLatencySec": 45.2,
+      "trapCounts": {
+        "rust_habit": 6,
+        "ownership_error": 2,
+        "syntax_or_type_error": 7,
+        "effect_error": 5
+      },
+      "topTraps": "syntax_or_type_error (7), rust_habit (6), effect_error (5)",
+      "tasks": {
+        "T01-rle-codec": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "ownership_error",
+            "rust_habit",
+            "ownership_error",
+            "rust_habit"
+          ],
+          "outputTokens": 1971,
+          "modelMs": 27201
+        },
+        "T02-config-loader": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "syntax_or_type_error"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error",
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 818,
+          "modelMs": 8102
+        },
+        "T06-json-events": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "syntax_or_type_error"
+          ],
+          "allTurnTraps": [
+            "syntax_or_type_error",
+            "syntax_or_type_error",
+            "syntax_or_type_error"
+          ],
+          "outputTokens": 21586,
+          "modelMs": 166732
+        },
+        "T09-retry-backoff": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "effect_error"
+          ],
+          "allTurnTraps": [
+            "effect_error",
+            "syntax_or_type_error",
+            "effect_error"
+          ],
+          "outputTokens": 764,
+          "modelMs": 7612
+        },
+        "T13-graph-topo": {
+          "passed": false,
+          "solvedAtTurn": null,
+          "maxTurns": 3,
+          "stage": "check",
+          "traps": [
+            "rust_habit",
+            "effect_error"
+          ],
+          "allTurnTraps": [
+            "rust_habit",
+            "effect_error",
+            "rust_habit",
+            "effect_error",
+            "rust_habit",
+            "effect_error"
+          ],
+          "outputTokens": 1895,
+          "modelMs": 16122
+        }
+      }
+    }
+  ]
+}

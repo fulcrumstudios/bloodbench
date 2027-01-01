@@ -1,0 +1,23 @@
+{
+  "id": "T08-lru-cache",
+  "title": "Bounded LRU Cache (OrderedMap & Property Eviction Oracle)",
+  "tier": "T8-collections-lru",
+  "difficulty": "hard",
+  "description": "Implement a bounded LRU cache supporting get, put, and len, verified against an oracle across randomized std.Tape access streams.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a bounded LRU cache (`LruCache`) mapping string keys to `u64` values:\n- `new_lru(capacity)`: creates an empty cache with maximum size `capacity` (`0` means nothing is ever stored).\n- `len(cache) -> u64`: current number of stored keys.\n- `get(mut cache, key) -> Option<u64>`: returns `.Some(val)` / `Some(val)` and marks `key` as most-recently-used if present, else `.None` / `None`.\n- `put(mut cache, key, val)`: if `capacity == 0`, does nothing. If `key` already exists, updates its value and marks it most-recently-used. Otherwise, if `len == capacity`, evicts the least-recently-used key first, then inserts `(key, val)` as most-recently-used.",
+    "bloodSignatureHint": "Namespace must be `namespace task_lru`.\nHint: `std.OrderedMap<str, u64>` preserves insertion order across `.remove()`.\nDefine:\n```blood\npub struct LruCache { ... }\npub fn new_lru(capacity: u64) -> LruCache\npub fn len(cache: LruCache) -> u64\npub fn get(mut cache: LruCache, key: str) -> Option<u64>\npub fn put(mut cache: LruCache, key: str, val: u64)\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub struct LruCache { ... }\npub fn new_lru(capacity: usize) -> LruCache\npub fn len(cache: &LruCache) -> usize\npub fn get(cache: &mut LruCache, key: &str) -> Option<u64>\npub fn put(cache: &mut LruCache, key: &str, val: u64)\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["lru", "collections", "ordered-map", "property-test"]
+}

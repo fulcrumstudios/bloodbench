@@ -1,0 +1,22 @@
+{
+  "id": "T22-mini-template",
+  "title": "Strict Template Expander (Escaping & Payload Enum Errors)",
+  "tier": "T22-mini-template",
+  "difficulty": "hard",
+  "description": "Render {{ key }} templates with literal brace escaping (\\{{ and \\}}), whitespace trimming inside tags, and rich payload enum error variants.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `render_template(tpl, vars) -> str fails { TplError }`:\n- `\\{{` emits literal `{{` and `\\}}` emits literal `}}` (other backslashes stay literal).\n- Unescaped `{{ ... }}` expands the trimmed key name looked up in `vars`.\n- Error cases (with exact payload enum `TplError`):\n  - Unescaped `{{` with no matching `}}` (or containing another `{{` before `}}`) -> fail `UnclosedTag { at }` (byte offset of `{{`).\n  - Unescaped `}}` outside a tag -> fail `UnexpectedClose { at }` (byte offset of `}}`).\n  - Empty trimmed key `{{   }}` -> fail `EmptyKey { at }` (byte offset of `{{`).\n  - Key not found in `vars` -> fail `MissingKey { key }`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_tpl`.\nDefine:\n```blood\n@derive(Eq, Show)\npub enum TplError {\n    UnclosedTag { at: u64 },\n    UnexpectedClose { at: u64 },\n    EmptyKey { at: u64 },\n    MissingKey { key: str },\n}\n\npub fn render_template(tpl: str, vars: Map<str, str>) -> str fails { TplError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\nuse std::collections::HashMap;\n#[derive(Debug, Clone, PartialEq, Eq)]\npub enum TplError {\n    UnclosedTag { at: usize },\n    UnexpectedClose { at: usize },\n    EmptyKey { at: usize },\n    MissingKey { key: String },\n}\npub fn render_template(tpl: &str, vars: &HashMap<String, String>) -> Result<String, TplError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["template", "parser", "enum-payloads", "map", "errors"]
+}

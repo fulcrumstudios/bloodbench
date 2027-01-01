@@ -1,0 +1,81 @@
+namespace task_wal
+
+@overflow(wrap)
+fn fnv1a_32(data: [u8]) -> u32 {
+    let h: u32 = 2166136261u32
+    for i in 0..data.len() {
+        h = (h ^ data[i].to_u32()) * 16777619u32
+    }
+    h
+}
+
+fn read_u16_le(buf: [u8], off: u64) -> u16 {
+    buf[off].to_u16() | (buf[off + 1].to_u16() << 8)
+}
+
+fn read_u32_le(buf: [u8], off: u64) -> u32 {
+    buf[off].to_u32()
+        | (buf[off + 1].to_u32() << 8)
+        | (buf[off + 2].to_u32() << 16)
+        | (buf[off + 3].to_u32() << 24)
+}
+
+fn append_frame(mut log: std.bytes.Bytes, op: u8, key: str, val: str) {
+    let payload = std.bytes.Bytes.with_capacity(5 + key.len() + val.len())
+    payload.push_byte(op)
+    payload.push_u16_le(key.len().to_u16())
+    payload.push_u16_le(val.len().to_u16())
+    payload.push_str(key)
+    payload.push_str(val)
+    let pv = payload.view_of()
+    let crc = fnv1a_32(pv)
+    log.push_u32_le(pv.len().to_u32())
+    log.push_u32_le(crc)
+    log.push_bytes(pv)
+}
+
+pub fn append_set(mut log: std.bytes.Bytes, key: str, val: str) {
+    append_frame(mut log, 1u8, key, val)
+}
+
+pub fn append_del(mut log: std.bytes.Bytes, key: str) {
+    append_frame(mut log, 2u8, key, "")
+}
+
+pub fn replay_wal(raw: [u8]) -> Map<str, str> {
+    let state: Map<str, str> = Map.new()
+    let n = raw.len()
+    let off: u64 = 0
+    while off + 8 <= n {
+        let plen = read_u32_le(raw, off).to_u64()
+        let want_crc = read_u32_le(raw, off + 4)
+        if plen < 5 || off + 8 + plen > n {
+            break
+        }
+        let pstart = off + 8
+        let pend = pstart + plen
+        let payload = raw[pstart..pend]
+        if fnv1a_32(payload) != want_crc {
+            break
+        }
+        let op = payload[0]
+        let klen = read_u16_le(payload, 1).to_u64()
+        let vlen = read_u16_le(payload, 3).to_u64()
+        if 5 + klen + vlen != plen {
+            break
+        }
+        let key_opt: Option<str> = try std.text.from_utf8_slice(payload[5..5 + klen])
+        let .Some(key) = key_opt else { break }
+        if op == 1u8 {
+            let val_opt: Option<str> = try std.text.from_utf8_slice(payload[5 + klen..plen])
+            let .Some(val) = val_opt else { break }
+            state.insert(move key, move val)
+        } else if op == 2u8 && vlen == 0 {
+            let _ = state.remove(key)
+        } else {
+            break
+        }
+        off = pend
+    }
+    state
+}

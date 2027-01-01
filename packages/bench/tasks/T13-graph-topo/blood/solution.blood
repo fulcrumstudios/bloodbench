@@ -1,0 +1,17 @@
+namespace task_topo
+
+@derive(Copy, Eq, Show)
+pub struct Edge {
+    pub from: u64,
+    pub to: u64,
+}
+
+@derive(Copy, Eq, Show)
+pub enum GraphError {
+    InvalidNode,
+    CycleDetected,
+}
+
+pub fn topo_sort(num_nodes: u64, edges: Vec<Edge>) -> Vec<u64> fails { GraphError } {
+    fail .CycleDetected
+}

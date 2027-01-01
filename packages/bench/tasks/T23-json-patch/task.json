@@ -1,0 +1,22 @@
+{
+  "id": "T23-json-patch",
+  "title": "Atomic Key-Value Patch Applier (@derive(std.Json) + Rollback)",
+  "tier": "T23-json-patch",
+  "difficulty": "hard",
+  "description": "Decode a JSON array of PatchOp commands (add, replace, remove) and apply them atomically to a Map<str, str>, rolling back all mutations on any failure.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `apply_patch_json(mut doc, patch_json) fails { PatchError }`:\n- `patch_json` is a JSON array of patch operations, each shaped `{\"op\": \"add\"|\"replace\"|\"remove\", \"key\": \"...\", \"value\": \"...\"}` (for `remove`, `value` may be `\"\"`).\n- Operations execute in order against `doc: Map<str, str>`:\n  - `\"add\"`: fails `KeyExists` if `key` already exists in `doc`; otherwise inserts `(key, value)`.\n  - `\"replace\"`: fails `KeyMissing` if `key` does NOT exist in `doc`; otherwise updates `key` to `value`.\n  - `\"remove\"`: fails `KeyMissing` if `key` does NOT exist in `doc`; otherwise removes `key`.\n  - Any other `op` string -> fails `InvalidOp`.\n  - Malformed JSON -> fails `InvalidJson`.\n- **ATOMICITY:** If ANY operation in the batch fails (even the 3rd op after 2 succeeded), `doc` MUST remain completely unchanged (equal to its original state before `apply_patch_json` was called)!",
+    "bloodSignatureHint": "Namespace must be `namespace task_patch`.\nUse `@derive(std.Json)` + `std.json.decode<Vec<PatchOp>>`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub enum PatchError { InvalidJson, InvalidOp, KeyExists, KeyMissing }\n\npub fn apply_patch_json(mut doc: Map<str, str>, patch_json: str) fails { PatchError }\n```",
+    "rustSignatureHint": "Zero external crates (`std` only). Define in `src/lib.rs`:\n```rust\nuse std::collections::HashMap;\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum PatchError { InvalidJson, InvalidOp, KeyExists, KeyMissing }\npub fn apply_patch_json(doc: &mut HashMap<String, String>, patch_json: &str) -> Result<(), PatchError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["json", "derive", "atomic-rollback", "map", "errors"]
+}

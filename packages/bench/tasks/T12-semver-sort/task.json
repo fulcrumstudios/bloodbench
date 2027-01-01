@@ -1,0 +1,22 @@
+{
+  "id": "T12-semver-sort",
+  "title": "SemVer Parser & Precedence Sorter (Ordering & Vec.sort_by)",
+  "tier": "T12-sorting-semver",
+  "difficulty": "medium",
+  "description": "Parse SemVer strings (major.minor.patch with optional -prerelease), compare precedence per SemVer 2.0 rules, and sort a list ascending.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `sort_versions(versions)` which validates and sorts SemVer strings in ascending SemVer 2.0 precedence:\n- Format: `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-PRERELEASE` where `MAJOR`, `MINOR`, `PATCH` are non-negative integers with NO leading zeros (except `0` itself), and `PRERELEASE` (if present after `-`) is non-empty.\n- Reject any malformed string (missing parts, non-digits, leading zeros like `01.0.0`, empty prerelease `1.0.0-`) with `BadSemver`.\n- Precedence: compare `(major, minor, patch)` numerically. If equal: a normal release (`1.0.0`) is GREATER than a prerelease (`1.0.0-alpha`). If both have prereleases, compare prerelease strings lexicographically (ASCII byte order).\n- Return the sorted list of original version strings ascending.",
+    "bloodSignatureHint": "Namespace must be `namespace task_semver`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct BadSemver {}\n\npub fn sort_versions(versions: Vec<str>) -> Vec<str> fails { BadSemver }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct BadSemver;\n\npub fn sort_versions(versions: Vec<String>) -> Result<Vec<String>, BadSemver>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["semver", "sorting", "ordering", "parsing"]
+}

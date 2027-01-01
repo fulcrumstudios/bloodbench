@@ -1,0 +1,33 @@
+namespace task_breaker
+
+test "circuit breaker transitions Closed -> Open -> HalfOpen -> Closed and re-trips on probe failure" {
+    let b = new_breaker(2, 100)
+    assert state(b, 0) == .Closed
+    assert allow_call(mut b, 10)
+    record_failure(mut b, 10)
+    assert state(b, 15) == .Closed
+    record_success(mut b)
+    record_failure(mut b, 20)
+    assert state(b, 20) == .Closed
+    record_failure(mut b, 25)
+    assert state(b, 25) == .Open
+    assert !allow_call(mut b, 124)
+    assert state(b, 124) == .Open
+
+    // Cooldown elapsed at 125 -> HalfOpen allows exactly ONE probe
+    assert state(b, 125) == .HalfOpen
+    assert allow_call(mut b, 125)
+    assert !allow_call(mut b, 126)
+
+    // Probe fails -> re-trips to Open at 130
+    record_failure(mut b, 130)
+    assert state(b, 229) == .Open
+    assert !allow_call(mut b, 229)
+
+    // Cooldown elapsed at 230 -> probe succeeds -> Closed
+    assert state(b, 230) == .HalfOpen
+    assert allow_call(mut b, 230)
+    record_success(mut b)
+    assert state(b, 231) == .Closed
+    assert allow_call(mut b, 231)
+}

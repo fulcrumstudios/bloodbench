@@ -1,0 +1,42 @@
+namespace task_wal
+
+test "wal replays sets, deletes, torn tails, and corrupted frames safely" {
+    let log = std.bytes.Bytes.new()
+    append_set(mut log, "k1", "v1")
+    append_set(mut log, "k2", "v2")
+    let good_len = log.len()
+    append_set(mut log, "k1", "updated")
+    append_del(mut log, "k2")
+
+    let full = replay_wal(log.view_of())
+    assert full.len() == 1
+    assert full.lookup("k1") == .Some("updated")
+    assert full.lookup("k2").is_none()
+
+    // Truncate in the middle of frame 3 -> recovers frames 1..2 cleanly
+    let raw_vec = std.bytes.Bytes.into_vec(move log)
+    let cut = raw_vec.slice(0, good_len + 3)
+    let partial = replay_wal(cut.view_of())
+    assert partial.len() == 2
+    assert partial.lookup("k1") == .Some("v1")
+    assert partial.lookup("k2") == .Some("v2")
+
+    // Flip a bit in frame 3 -> stops before frame 3
+    let bad = raw_vec.clone()
+    bad[good_len + 1] = bad[good_len + 1] ^ 0xFFu8
+    let recovered = replay_wal(bad.view_of())
+    assert recovered.len() == 2
+    assert recovered.lookup("k1") == .Some("v1")
+}
+
+test "wal truncation at any byte offset never traps" (seed: u64, mut t: std.Tape) {
+    let log = std.bytes.Bytes.new()
+    append_set(mut log, "a", "1")
+    append_set(mut log, "b", "2")
+    append_del(mut log, "a")
+    let vec = std.bytes.Bytes.into_vec(move log)
+    let cut = t.pick(vec.len() + 1)
+    let slice = vec.slice(0, cut)
+    let m = replay_wal(slice.view_of())
+    assert m.len() <= 2
+}

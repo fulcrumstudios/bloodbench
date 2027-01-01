@@ -1,0 +1,44 @@
+namespace task_bucket
+
+test "token bucket preserves sub-second fractional remainder across ticks" {
+    // 5 tokens/sec = 1 token per 200ms
+    let b = new_bucket(10, 5, 1000)
+    assert available(mut b, 1000) == 10
+    assert take(mut b, 1000, 10)
+    assert available(mut b, 1000) == 0
+
+    // Two 100ms steps = 200ms = exactly 1 token (fails if fractional remainder is dropped!)
+    assert available(mut b, 1100) == 0
+    assert available(mut b, 1200) == 1
+    assert take(mut b, 1200, 1)
+    assert !take(mut b, 1200, 1)
+
+    // Backwards timestamp does not refill or break
+    assert available(mut b, 500) == 0
+
+    // Long idle clamps at cap and discards excess remainder
+    assert available(mut b, 10000) == 10
+    assert take(mut b, 10000, 10)
+    assert available(mut b, 10199) == 0
+    assert available(mut b, 10200) == 1
+}
+
+test "token bucket never exceeds cap or total emitted supply" (seed: u64, mut t: std.Tape) {
+    let cap = t.pick(20) + 1
+    let rate = t.pick(10) + 1
+    let b = new_bucket(cap, rate, 0)
+    let now: u64 = 0
+    let spent: u64 = 0
+
+    for _ in 0..30 {
+        now += t.pick(400)
+        let cost = t.pick(5) + 1
+        if take(mut b, now, cost) {
+            spent += cost
+        }
+        let avail = available(mut b, now)
+        assert avail <= cap
+        let max_possible = cap + (now * rate) / 1000
+        assert spent + avail <= max_possible
+    }
+}

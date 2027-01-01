@@ -1,0 +1,43 @@
+namespace task_linear
+
+@derive(Copy, Eq, Show)
+pub struct Underflow {
+    pub step: u64
+}
+
+pub linear struct Tx {
+    original: u64,
+    pending: u64,
+}
+
+pub fn begin_tx(initial: u64) -> Tx {
+    Tx { original: initial, pending: initial }
+}
+
+pub fn commit_tx(move tx: Tx) -> u64 {
+    let Tx { original: _, pending } = move tx
+    pending
+}
+
+pub fn rollback_tx(move tx: Tx) -> u64 {
+    let Tx { original, pending: _ } = move tx
+    original
+}
+
+pub fn apply_deltas(initial: u64, deltas: Vec<i64>) -> u64 fails { Underflow } {
+    let tx = begin_tx(initial)
+    for i in 0..deltas.len() {
+        let d = deltas[i]
+        if d < 0 {
+            let mag = (-d).to_u64()
+            if mag > tx.pending {
+                let _ = rollback_tx(move tx)
+                fail Underflow { step: i }
+            }
+            tx.pending -= mag
+        } else {
+            tx.pending += d.to_u64()
+        }
+    }
+    commit_tx(move tx)
+}

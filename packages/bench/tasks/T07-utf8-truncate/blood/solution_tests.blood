@@ -1,0 +1,31 @@
+namespace task_utf8
+
+test "utf8 truncation respects multi-byte boundaries" {
+    assert truncate_utf8("", 10) == ""
+    assert truncate_utf8("hello", 0) == ""
+    assert truncate_utf8("hello", 3) == "hel"
+    assert truncate_utf8("hello", 10) == "hello"
+    assert truncate_utf8("héllo", 1) == "h"
+    assert truncate_utf8("héllo", 2) == "h"
+    assert truncate_utf8("héllo", 3) == "hé"
+    assert truncate_utf8("🚀🔥✨", 3) == ""
+    assert truncate_utf8("🚀🔥✨", 4) == "🚀"
+    assert truncate_utf8("🚀🔥✨", 7) == "🚀"
+    assert truncate_utf8("🚀🔥✨", 8) == "🚀🔥"
+    assert truncate_utf8("日本語", 2) == ""
+    assert truncate_utf8("日本語", 3) == "日"
+    assert truncate_utf8("日本語", 5) == "日"
+    assert truncate_utf8("日本語", 6) == "日本"
+}
+
+test "utf8 truncation never exceeds budget and stays a valid prefix" (seed: u64, mut t: std.Tape) {
+    let s = "aé日🚀b🔥語c"
+    let budget = t.pick(25)
+    let out = truncate_utf8(s, budget)
+    assert out.len() <= budget
+    assert s.starts_with(out)
+    if out.len() < s.len() {
+        let next = std.text.decode_char(s, out.len())
+        assert out.len() + next.len > budget
+    }
+}

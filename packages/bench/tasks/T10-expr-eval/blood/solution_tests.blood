@@ -1,0 +1,21 @@
+namespace task_expr
+
+fn n(v: i64) -> Box<Expr> {
+    Box.new(Expr.Num(v))
+}
+
+test "expr evaluator handles nested arithmetic and div by zero" {
+    // -((10 + 5) * 2 - 4) / 2 = -13
+    let tree = Expr.Div(
+        Box.new(Expr.Neg(Box.new(Expr.Sub(
+            Box.new(Expr.Mul(Box.new(Expr.Add(n(10), n(5))), n(2))),
+            n(4),
+        )))),
+        n(2),
+    )
+    assert eval(tree)? == -13
+
+    let bad = Expr.Div(n(42), Box.new(Expr.Sub(n(7), n(7))))
+    let res: Result<i64, EvalError> = try eval(bad)
+    assert res == .Err(.DivByZero)
+}

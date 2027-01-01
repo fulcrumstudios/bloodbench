@@ -1,0 +1,27 @@
+namespace task_patch
+
+test "patch applies add/replace/remove and rolls back atomically on failure" {
+    let doc: Map<str, str> = Map.new()
+    doc.insert("a", "1")
+
+    apply_patch_json(mut doc, "[{\"op\":\"add\",\"key\":\"b\",\"value\":\"2\"},{\"op\":\"replace\",\"key\":\"a\",\"value\":\"10\"},{\"op\":\"remove\",\"key\":\"b\",\"value\":\"\"}]")?
+    assert doc.len() == 1
+    assert doc.lookup("a") == .Some("10")
+    assert doc.lookup("b").is_none()
+
+    // Second op fails -> first op ("c") MUST be rolled back!
+    let r1: Result<(), PatchError> = try apply_patch_json(mut doc, "[{\"op\":\"add\",\"key\":\"c\",\"value\":\"3\"},{\"op\":\"replace\",\"key\":\"nope\",\"value\":\"x\"}]")
+    assert r1 == .Err(.KeyMissing)
+    assert doc.len() == 1
+    assert doc.lookup("c").is_none()
+    assert doc.lookup("a") == .Some("10")
+
+    let r2: Result<(), PatchError> = try apply_patch_json(mut doc, "[{\"op\":\"add\",\"key\":\"a\",\"value\":\"dup\"}]")
+    assert r2 == .Err(.KeyExists)
+
+    let r3: Result<(), PatchError> = try apply_patch_json(mut doc, "[{\"op\":\"move\",\"key\":\"a\",\"value\":\"x\"}]")
+    assert r3 == .Err(.InvalidOp)
+
+    let r4: Result<(), PatchError> = try apply_patch_json(mut doc, "not json")
+    assert r4 == .Err(.InvalidJson)
+}

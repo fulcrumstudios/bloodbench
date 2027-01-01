@@ -1,0 +1,55 @@
+namespace task_ledger
+
+test "ledger error precedence and atomic transfers" {
+    let l = new_ledger()
+    assert balance(l, "alice") == 0
+
+    let e1: Result<(), TransferError> = try transfer(mut l, "alice", "alice", 0)
+    assert e1 == .Err(.ZeroAmount)
+
+    let e2: Result<(), TransferError> = try transfer(mut l, "alice", "alice", 10)
+    assert e2 == .Err(.SameAccount)
+
+    let e3: Result<(), TransferError> = try transfer(mut l, "alice", "bob", 10)
+    assert e3 == .Err(.UnknownAccount)
+
+    deposit(mut l, "alice", 50)
+    assert balance(l, "alice") == 50
+
+    let e4: Result<(), TransferError> = try transfer(mut l, "alice", "bob", 51)
+    assert e4 == .Err(.InsufficientFunds)
+    assert balance(l, "alice") == 50
+    assert balance(l, "bob") == 0
+
+    transfer(mut l, "alice", "bob", 20)?
+    assert balance(l, "alice") == 30
+    assert balance(l, "bob") == 20
+
+    deposit(mut l, "bob", 5)
+    assert balance(l, "bob") == 25
+}
+
+fn pick_name(idx: u64) -> str {
+    if idx == 0 { "a" } else if idx == 1 { "b" } else if idx == 2 { "c" } else { "d" }
+}
+
+test "ledger conserves total supply across arbitrary operations" (seed: u64, mut t: std.Tape) {
+    let l = new_ledger()
+    let total_deposited: u64 = 0
+    for _ in 0..50 {
+        let op = t.pick(3)
+        if op == 0 {
+            let acc = pick_name(t.pick(4))
+            let amt = t.pick(100)
+            deposit(mut l, acc, amt)
+            total_deposited += amt
+        } else {
+            let from = pick_name(t.pick(4))
+            let to = pick_name(t.pick(4))
+            let amt = t.pick(80)
+            let _ = try transfer(mut l, from, to, amt)
+        }
+        let sum = balance(l, "a") + balance(l, "b") + balance(l, "c") + balance(l, "d")
+        assert sum == total_deposited
+    }
+}

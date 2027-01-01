@@ -1,0 +1,22 @@
+{
+  "id": "T24-multifile-bugfix",
+  "title": "Multi-File Order Matcher Bugfix (Crossing Prices & Partial Fills)",
+  "tier": "T24-multifile-bugfix",
+  "difficulty": "hard",
+  "description": "Implement a price-time-priority order book matcher against shared order types in a sibling module, handling partial fills, multi-level sweeps, and resting remainders.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a limit-order book (`Book`) using the provided `Side` (`Buy`, `Sell`), `Order { id, side, price, qty }`, and `Fill { buy_id, sell_id, price, qty }` types:\n- `new_book()`: empty order book.\n- `submit(mut book, order) -> Vec<Fill>`:\n  - If `order.qty == 0`, return `[]` without resting the order.\n  - A `Buy` matches resting `Sell` orders where `sell.price <= buy.price`, picking the **lowest** ask price first (and earliest resting order on equal price = FIFO). Execution price is the resting order's price (`sell.price`).\n  - A `Sell` matches resting `Buy` orders where `buy.price >= sell.price`, picking the **highest** bid price first (and earliest resting order on equal price = FIFO). Execution price is the resting order's price (`buy.price`).\n  - Fill `qty = min(incoming_rem, resting.qty)`, decrement both, remove resting order if its `qty` reaches `0`, and record a `Fill { buy_id, sell_id, price: resting.price, qty }`.\n  - Any remaining `incoming_rem > 0` rests in the book.\n- `resting_count(book) -> u64`: total resting orders (bids + asks).",
+    "bloodSignatureHint": "Namespace must be `namespace task_book`.\nSibling file `types.blood` ALREADY defines (do NOT redefine):\n```blood\n@derive(Copy, Eq, Show) pub enum Side { Buy, Sell }\n@derive(Copy, Eq, Show) pub struct Order { pub id: u64, pub side: Side, pub price: u64, pub qty: u64 }\n@derive(Copy, Eq, Show) pub struct Fill { pub buy_id: u64, pub sell_id: u64, pub price: u64, pub qty: u64 }\n```\nDefine in `solution.blood`:\n```blood\npub struct Book { ... }\npub fn new_book() -> Book\npub fn submit(mut book: Book, order: Order) -> Vec<Fill>\npub fn resting_count(book: Book) -> u64\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum Side { Buy, Sell }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct Order { pub id: u64, pub side: Side, pub price: u64, pub qty: u64 }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct Fill { pub buy_id: u64, pub sell_id: u64, pub price: u64, pub qty: u64 }\npub struct Book { ... }\npub fn new_book() -> Book\npub fn submit(book: &mut Book, order: Order) -> Vec<Fill>\npub fn resting_count(book: &Book) -> usize\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["orderbook", "multi-file", "fifo", "matching-engine", "state"]
+}

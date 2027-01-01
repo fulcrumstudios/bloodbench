@@ -1,0 +1,78 @@
+namespace task_retry
+
+layer SucceedOnThird: RemoteApi {
+    fn call(attempt: u64) -> str fails { Transient, Fatal } {
+        if attempt < 2 {
+            fail Transient {}
+        }
+        "ok-on-2"
+    }
+}
+
+layer FatalOnSecond: RemoteApi {
+    fn call(attempt: u64) -> str fails { Transient, Fatal } {
+        if attempt == 0 {
+            fail Transient {}
+        }
+        fail Fatal {}
+    }
+}
+
+layer AlwaysTransient: RemoteApi {
+    fn call(attempt: u64) -> str fails { Transient, Fatal } {
+        fail Transient {}
+    }
+}
+
+layer CheckSleeps100And200: Sleeper {
+    fn sleep_ms(ms: u64) {
+        assert ms == 100 || ms == 200
+    }
+}
+
+layer CheckSleep50Only: Sleeper {
+    fn sleep_ms(ms: u64) {
+        assert ms == 50
+    }
+}
+
+layer CheckSleeps50And100: Sleeper {
+    fn sleep_ms(ms: u64) {
+        assert ms == 50 || ms == 100
+    }
+}
+
+layer NeverSleep: Sleeper {
+    fn sleep_ms(ms: u64) {
+        assert false
+    }
+}
+
+test "retry succeeds after transient failures with exponential backoff" {
+    provide { SucceedOnThird, CheckSleeps100And200 } {
+        let res = fetch_with_backoff(4, 100)?
+        assert res == "ok-on-2"
+    }
+    provide { SucceedOnThird, NeverSleep } {
+        let zero: Result<str, FetchFailed> = try fetch_with_backoff(0, 100)
+        assert zero == .Err(.Exhausted)
+    }
+    provide { SucceedOnThird, CheckSleep50Only } {
+        let short: Result<str, FetchFailed> = try fetch_with_backoff(2, 50)
+        assert short == .Err(.Exhausted)
+    }
+}
+
+test "retry aborts immediately on fatal error" {
+    provide { FatalOnSecond, CheckSleep50Only } {
+        let res: Result<str, FetchFailed> = try fetch_with_backoff(5, 50)
+        assert res == .Err(.Fatal)
+    }
+}
+
+test "retry exhausts cleanly when all attempts transient" {
+    provide { AlwaysTransient, CheckSleeps50And100 } {
+        let res: Result<str, FetchFailed> = try fetch_with_backoff(3, 50)
+        assert res == .Err(.Exhausted)
+    }
+}

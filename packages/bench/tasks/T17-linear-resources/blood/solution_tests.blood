@@ -1,0 +1,22 @@
+namespace task_linear
+
+test "linear tx commit, rollback, and checked delta application" {
+    let t1 = begin_tx(100)
+    assert commit_tx(move t1) == 100
+
+    let t2 = begin_tx(75)
+    assert rollback_tx(move t2) == 75
+
+    let ok_deltas: Vec<i64> = [10, -25, 40, -25]
+    assert apply_deltas(50, ok_deltas)? == 50
+
+    let empty: Vec<i64> = []
+    assert apply_deltas(12, empty)? == 12
+
+    let bad_deltas: Vec<i64> = [10, -70, 100]
+    let res: Result<u64, Underflow> = try apply_deltas(50, bad_deltas)
+    assert res == .Err(Underflow { step: 1 })
+
+    let zero_ok: Vec<i64> = [-50, 5]
+    assert apply_deltas(50, zero_ok)? == 5
+}

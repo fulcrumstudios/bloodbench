@@ -1,0 +1,53 @@
+namespace task_topo
+
+@derive(Copy, Eq, Show)
+pub struct Edge {
+    pub from: u64,
+    pub to: u64,
+}
+
+@derive(Copy, Eq, Show)
+pub enum GraphError {
+    InvalidNode,
+    CycleDetected,
+}
+
+pub fn topo_sort(num_nodes: u64, edges: Vec<Edge>) -> Vec<u64> fails { GraphError } {
+    for i in 0..edges.len() {
+        if edges[i].from >= num_nodes || edges[i].to >= num_nodes {
+            fail .InvalidNode
+        }
+    }
+    let indeg = Vec.filled(num_nodes, 0u64)
+    let adj: Vec<Vec<u64>> = Vec.with_capacity(num_nodes)
+    for _ in 0..num_nodes {
+        adj.push([])
+    }
+    for i in 0..edges.len() {
+        let e = edges[i]
+        adj[e.from].push(e.to)
+        indeg[e.to] += 1
+    }
+
+    let used = Vec.filled(num_nodes, false)
+    let out: Vec<u64> = Vec.with_capacity(num_nodes)
+    for _ in 0..num_nodes {
+        let pick: Option<u64> = .None
+        for u in 0..num_nodes {
+            if !used[u] && indeg[u] == 0 {
+                pick = .Some(u)
+                break
+            }
+        }
+        let .Some(u) = pick else {
+            fail .CycleDetected
+        }
+        used[u] = true
+        out.push(u)
+        let nbrs = adj[u].view_of()
+        for j in 0..nbrs.len() {
+            indeg[nbrs[j]] -= 1
+        }
+    }
+    out
+}

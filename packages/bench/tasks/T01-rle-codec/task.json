@@ -1,0 +1,23 @@
+{
+  "id": "T01-rle-codec",
+  "title": "Run-Length Codec (Ownership & Bytes)",
+  "tier": "T1-ownership-bytes",
+  "difficulty": "easy",
+  "description": "Implement run-length encoding and validated decoding for ASCII alphabetic strings with round-trip property verification.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement two functions:\n1. `encode(input)`: Run-length encode runs of consecutive identical bytes in an ASCII alphabetic string (`a-z`, `A-Z`). Emit decimal run length followed by the character (e.g. `\"aaabbc\"` -> `\"3a2b1c\"`, `\"a\"` -> `\"1a\"`, `\"\"` -> `\"\"`).\n2. `decode(input)`: Parse `<positive_decimal_count><ascii_letter>` pairs back to the original string.\n   - `\"\"` decodes to `\"\"`.\n   - Fail with `Malformed` on: missing count (`\"a\"`), zero count (`\"0a\"`), trailing digits without a letter (`\"3\"`), non-ASCII-letter symbol (`\"2!\"`), or any single run count > 100000.",
+    "bloodSignatureHint": "Namespace must be `namespace task_rle`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct Malformed { pub at: u64 }\n\npub fn encode(input: str) -> str\npub fn decode(input: str) -> str fails { Malformed }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Malformed { pub at: usize }\n\npub fn encode(input: &str) -> String\npub fn decode(input: &str) -> Result<String, Malformed>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["bytes", "strings", "ownership", "property-test"]
+}

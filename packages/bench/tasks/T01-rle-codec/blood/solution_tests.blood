@@ -1,0 +1,39 @@
+namespace task_rle
+
+test "rle basic examples" {
+    assert encode("") == ""
+    assert encode("a") == "1a"
+    assert encode("aaabbc") == "3a2b1c"
+    assert encode("ZZZaaa") == "3Z3a"
+    assert decode("")? == ""
+    assert decode("1a")? == "a"
+    assert decode("12a1b")? == "aaaaaaaaaaaab"
+    assert decode("3Z3a")? == "ZZZaaa"
+}
+
+test "rle rejects malformed inputs" {
+    let r1: Result<str, Malformed> = try decode("a")
+    assert r1.is_err()
+    let r2: Result<str, Malformed> = try decode("0a")
+    assert r2.is_err()
+    let r3: Result<str, Malformed> = try decode("3")
+    assert r3.is_err()
+    let r4: Result<str, Malformed> = try decode("2!")
+    assert r4.is_err()
+    let r5: Result<str, Malformed> = try decode("100001a")
+    assert r5.is_err()
+}
+
+test "rle roundtrip property" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(40)
+    let b = std.bytes.Bytes.with_capacity(n)
+    for _ in 0..n {
+        let ch = t.pick(4)
+        let byte: u8 = if ch == 0 { 97 } else if ch == 1 { 98 } else if ch == 2 { 65 } else { 90 }
+        b.push_byte(byte)
+    }
+    let s = b.to_str()?
+    let enc = encode(s)
+    let dec = decode(enc)?
+    assert dec == s
+}

@@ -1,0 +1,23 @@
+{
+  "id": "T05-ledger-transfer",
+  "title": "Atomic Multi-Account Ledger (Typed Errors & Conservation Invariant)",
+  "tier": "T5-error-contracts",
+  "difficulty": "hard",
+  "description": "Implement an atomic in-memory account ledger with typed enum errors and strict conservation of total balance verified by std.Tape property tests.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement an atomic multi-account ledger with:\n- `TransferError` enum with variants: `ZeroAmount`, `SameAccount`, `UnknownAccount`, `InsufficientFunds`.\n- `new_ledger()`: creates an empty ledger.\n- `deposit(mut ledger, account, amount)`: adds `amount` to `account` (creating the account if absent; depositing `0` still creates the account with balance `0` if absent).\n- `balance(ledger, account) -> u64`: returns the current balance of `account`, or `0` if absent.\n- `transfer(mut ledger, from, to, amount)` returning failure `TransferError` with exact precedence:\n  1. If `amount == 0` -> fail `ZeroAmount`\n  2. If `from == to` -> fail `SameAccount`\n  3. If `from` does not exist in the ledger -> fail `UnknownAccount`\n  4. If `balance(from) < amount` -> fail `InsufficientFunds`\n  5. Otherwise atomically debit `from` by `amount` and credit `to` by `amount` (creating `to` if absent). Failed transfers MUST leave all balances unchanged.",
+    "bloodSignatureHint": "Namespace must be `namespace task_ledger`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub enum TransferError { ZeroAmount, SameAccount, UnknownAccount, InsufficientFunds }\n\npub struct Ledger { ... }\npub fn new_ledger() -> Ledger\npub fn deposit(mut ledger: Ledger, account: str, amount: u64)\npub fn balance(ledger: Ledger, account: str) -> u64\npub fn transfer(mut ledger: Ledger, from: str, to: str, amount: u64) fails { TransferError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TransferError { ZeroAmount, SameAccount, UnknownAccount, InsufficientFunds }\n\npub struct Ledger { ... }\npub fn new_ledger() -> Ledger\npub fn deposit(ledger: &mut Ledger, account: &str, amount: u64)\npub fn balance(ledger: &Ledger, account: &str) -> u64\npub fn transfer(ledger: &mut Ledger, from: &str, to: &str, amount: u64) -> Result<(), TransferError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["map", "errors", "enum", "invariants", "property-test"]
+}

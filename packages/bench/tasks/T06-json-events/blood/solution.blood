@@ -1,0 +1,12 @@
+namespace task_json
+
+@derive(Copy, Eq, Show)
+pub struct BadEvent {}
+
+pub fn boost_event_score(raw_json: str, bonus: u64) -> u64 fails { BadEvent } {
+    fail BadEvent {}
+}
+
+pub fn encode_event(id: u64, kind: str, score: u64) -> str {
+    "{}"
+}

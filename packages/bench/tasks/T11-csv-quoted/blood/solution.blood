@@ -1,0 +1,10 @@
+namespace task_csv
+
+@derive(Copy, Eq, Show)
+pub struct CsvError {
+    pub at: u64
+}
+
+pub fn parse_csv_line(line: str) -> Vec<str> fails { CsvError } {
+    fail CsvError { at: 0 }
+}

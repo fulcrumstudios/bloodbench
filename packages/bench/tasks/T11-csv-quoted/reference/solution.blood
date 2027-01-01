@@ -1,0 +1,70 @@
+namespace task_csv
+
+@derive(Copy, Eq, Show)
+pub struct CsvError {
+    pub at: u64
+}
+
+pub fn parse_csv_line(line: str) -> Vec<str> fails { CsvError } {
+    let n = line.len()
+    let out: Vec<str> = []
+    if n == 0 {
+        return out
+    }
+    let i: u64 = 0
+    while true {
+        if i < n && line.byte(i) == 34 {
+            // Quoted field
+            let start = i
+            i += 1
+            let buf = std.bytes.Bytes.new()
+            let closed = false
+            while i < n {
+                let b = line.byte(i)
+                if b == 34 {
+                    if i + 1 < n && line.byte(i + 1) == 34 {
+                        buf.push_byte(34)
+                        i += 2
+                    } else {
+                        i += 1
+                        closed = true
+                        break
+                    }
+                } else {
+                    buf.push_byte(b)
+                    i += 1
+                }
+            }
+            if !closed {
+                fail CsvError { at: start }
+            }
+            let s = buf.to_str() catch { std.Malformed { at } => fail CsvError { at } }
+            out.push(move s)
+            if i == n {
+                break
+            }
+            if line.byte(i) != 44 {
+                fail CsvError { at: i }
+            }
+            i += 1
+        } else {
+            // Unquoted field
+            let buf = std.bytes.Bytes.new()
+            while i < n && line.byte(i) != 44 {
+                let b = line.byte(i)
+                if b == 34 {
+                    fail CsvError { at: i }
+                }
+                buf.push_byte(b)
+                i += 1
+            }
+            let s = buf.to_str() catch { std.Malformed { at } => fail CsvError { at } }
+            out.push(move s)
+            if i == n {
+                break
+            }
+            i += 1
+        }
+    }
+    out
+}

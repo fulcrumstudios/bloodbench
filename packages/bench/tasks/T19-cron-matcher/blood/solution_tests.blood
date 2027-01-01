@@ -1,0 +1,26 @@
+namespace task_cron
+
+test "cron matcher handles wildcards, steps, ranges, and lists" {
+    assert cron_matches("*/15 9-17 * * 1-5", 30, 12, 10, 6, 3)?
+    assert !cron_matches("*/15 9-17 * * 1-5", 31, 12, 10, 6, 3)?
+    assert !cron_matches("*/15 9-17 * * 1-5", 30, 18, 10, 6, 3)?
+    assert !cron_matches("*/15 9-17 * * 1-5", 30, 12, 10, 6, 0)?
+    assert cron_matches("5,10,20-30/5 0 1,15 1-12/3 *", 25, 0, 15, 4, 6)?
+    assert !cron_matches("5,10,20-30/5 0 1,15 1-12/3 *", 24, 0, 15, 4, 6)?
+    assert !cron_matches("5,10,20-30/5 0 1,15 1-12/3 *", 25, 0, 15, 2, 6)?
+}
+
+test "cron matcher rejects malformed expressions" {
+    let e1: Result<bool, BadCron> = try cron_matches("* * * *", 0, 0, 1, 1, 0)
+    assert e1.is_err()
+    let e2: Result<bool, BadCron> = try cron_matches("*/0 * * * *", 0, 0, 1, 1, 0)
+    assert e2.is_err()
+    let e3: Result<bool, BadCron> = try cron_matches("60 * * * *", 0, 0, 1, 1, 0)
+    assert e3.is_err()
+    let e4: Result<bool, BadCron> = try cron_matches("10-5 * * * *", 0, 0, 1, 1, 0)
+    assert e4.is_err()
+    let e5: Result<bool, BadCron> = try cron_matches("* * 0 * *", 0, 0, 1, 1, 0)
+    assert e5.is_err()
+    let e6: Result<bool, BadCron> = try cron_matches("1,,2 * * * *", 1, 0, 1, 1, 0)
+    assert e6.is_err()
+}

@@ -1,0 +1,71 @@
+namespace task_lru
+
+pub struct LruCache {
+    cap: u64,
+    keys: Vec<str>,
+    vals: Vec<u64>,
+}
+
+pub fn new_lru(capacity: u64) -> LruCache {
+    LruCache { cap: capacity, keys: [], vals: [] }
+}
+
+pub fn len(cache: LruCache) -> u64 {
+    cache.keys.len()
+}
+
+fn find_key(cache: LruCache, key: str) -> Option<u64> {
+    for i in 0..cache.keys.len() {
+        if cache.keys[i] == key {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+fn move_to_back(mut cache: LruCache, idx: u64, new_val: u64) {
+    let k = cache.keys[idx].clone()
+    let nk: Vec<str> = Vec.with_capacity(cache.keys.len())
+    let nv: Vec<u64> = Vec.with_capacity(cache.vals.len())
+    for i in 0..cache.keys.len() {
+        if i != idx {
+            nk.push(cache.keys[i].clone())
+            nv.push(cache.vals[i])
+        }
+    }
+    nk.push(move k)
+    nv.push(new_val)
+    cache.keys = move nk
+    cache.vals = move nv
+}
+
+pub fn get(mut cache: LruCache, key: str) -> Option<u64> {
+    let .Some(idx) = find_key(cache, key) else {
+        return .None
+    }
+    let val = cache.vals[idx]
+    move_to_back(mut cache, idx, val)
+    .Some(val)
+}
+
+pub fn put(mut cache: LruCache, key: str, val: u64) {
+    if cache.cap == 0 {
+        return
+    }
+    if find_key(cache, key) is .Some(idx) {
+        move_to_back(mut cache, idx, val)
+        return
+    }
+    if cache.keys.len() == cache.cap {
+        let nk: Vec<str> = Vec.with_capacity(cache.cap)
+        let nv: Vec<u64> = Vec.with_capacity(cache.cap)
+        for i in 1..cache.keys.len() {
+            nk.push(cache.keys[i].clone())
+            nv.push(cache.vals[i])
+        }
+        cache.keys = move nk
+        cache.vals = move nv
+    }
+    cache.keys.push(key.clone())
+    cache.vals.push(val)
+}

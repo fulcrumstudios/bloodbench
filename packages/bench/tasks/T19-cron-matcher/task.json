@@ -1,0 +1,22 @@
+{
+  "id": "T19-cron-matcher",
+  "title": "5-Field POSIX Cron Expression Matcher (Parser & Strict Bounds)",
+  "tier": "T19-cron-matcher",
+  "difficulty": "hard",
+  "description": "Parse and evaluate 5-field cron expressions (min, hour, dom, month, dow) supporting wildcards, steps, ranges, and comma lists with strict range validation.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `cron_matches(expr, minute, hour, dom, month, dow) -> bool fails { BadCron }`:\n- `expr` must have exactly 5 whitespace-separated fields: `minute` (`0..=59`), `hour` (`0..=23`), `dom` (`1..=31`), `month` (`1..=12`), `dow` (`0..=6`).\n- Each field is a comma-separated list of 1+ items. Each item is one of:\n  - `*` (all values in `[lo, hi]`)\n  - `*/step` (values `lo, lo+step, ... <= hi`; `step >= 1`)\n  - `n` (single integer in `[lo, hi]`)\n  - `a-b` (inclusive range `a..=b`, requiring `lo <= a <= b <= hi`)\n  - `a-b/step` (values `a, a+step, ... <= b`; `lo <= a <= b <= hi`, `step >= 1`)\n- Fail with `BadCron` on wrong field count, empty item, step `0`, reversed range (`a > b`), out-of-range numbers, or invalid syntax.\n- Return `true` iff ALL 5 fields match the given timestamp components.",
+    "bloodSignatureHint": "Namespace must be `namespace task_cron`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct BadCron {}\n\npub fn cron_matches(expr: str, minute: u64, hour: u64, dom: u64, month: u64, dow: u64) -> bool fails { BadCron }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct BadCron;\n\npub fn cron_matches(expr: &str, minute: u64, hour: u64, dom: u64, month: u64, dow: u64) -> Result<bool, BadCron>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["cron", "parser", "validation", "ranges"]
+}

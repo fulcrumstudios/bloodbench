@@ -1,0 +1,51 @@
+namespace task_limiter
+
+test "limiter edge cases and transitions" {
+    let z = new_limiter(0, 100)
+    assert !allow(mut z, 10)
+    assert remaining(z, 10) == 0
+
+    let z2 = new_limiter(5, 0)
+    assert !allow(mut z2, 10)
+    assert remaining(z2, 10) == 0
+
+    let lim = new_limiter(2, 100)
+    assert remaining(lim, 50) == 2
+    assert allow(mut lim, 50)
+    assert remaining(lim, 50) == 1
+    assert allow(mut lim, 149)
+    assert remaining(lim, 149) == 0
+    assert !allow(mut lim, 149)
+    assert !allow(mut lim, 40)
+    assert remaining(lim, 40) == 0
+    assert remaining(lim, 150) == 2
+    assert allow(mut lim, 150)
+    assert remaining(lim, 150) == 1
+}
+
+test "limiter never exceeds limit in any single window" (seed: u64, mut t: std.Tape) {
+    let limit = t.pick(6) + 1
+    let win = t.pick(50) + 10
+    let lim = new_limiter(limit, win)
+    let now: u64 = 100
+    let cur_win_start: u64 = 0
+    let cur_win_accepted: u64 = 0
+    let has_win = false
+
+    for _ in 0..40 {
+        let step = t.pick(35)
+        now += step
+        let rem_before = remaining(lim, now)
+        let ok = allow(mut lim, now)
+        assert ok == (rem_before > 0)
+        if !has_win || now - cur_win_start >= win {
+            assert ok
+            cur_win_start = now
+            cur_win_accepted = 1
+            has_win = true
+        } else if ok {
+            cur_win_accepted += 1
+        }
+        assert cur_win_accepted <= limit
+    }
+}

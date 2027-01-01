@@ -1,0 +1,30 @@
+namespace task_retry
+
+@derive(Copy, Eq, Show)
+pub enum FetchFailed {
+    Fatal,
+    Exhausted,
+}
+
+pub fn fetch_with_backoff(max_attempts: u64, base_ms: u64) -> str needs { RemoteApi, Sleeper } fails { FetchFailed } {
+    if max_attempts == 0 {
+        fail .Exhausted
+    }
+    let delay = base_ms
+    for attempt in 0..max_attempts {
+        let res: Option<str> = try {
+            .Some(RemoteApi.call(attempt)?)
+        } catch {
+            Fatal { .. } => fail .Fatal,
+            Transient { .. } => .None,
+        }
+        if res is .Some(val) {
+            return val
+        }
+        if attempt + 1 < max_attempts {
+            Sleeper.sleep_ms(delay)
+            delay = delay * 2
+        }
+    }
+    fail .Exhausted
+}

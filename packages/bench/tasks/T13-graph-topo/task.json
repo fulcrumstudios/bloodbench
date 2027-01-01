@@ -1,0 +1,22 @@
+{
+  "id": "T13-graph-topo",
+  "title": "Deterministic Topological Sort & Cycle Detection (DAG)",
+  "tier": "T13-graphs-topo",
+  "difficulty": "hard",
+  "description": "Compute the lexicographically smallest topological ordering of a directed graph of nodes 0..n-1, or fail with CycleDetected if any cycle exists.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `topo_sort(num_nodes, edges)` for a directed graph with vertices `0..num_nodes`:\n- Each `Edge { from, to }` means `from` must appear BEFORE `to` in the output.\n- Duplicate edges are allowed (treat as a single dependency or decrement properly without double-pushing).\n- If an edge references a node `>= num_nodes`, fail with `GraphError.InvalidNode`.\n- If the graph contains ANY cycle (including a self-loop `u -> u`), fail with `GraphError.CycleDetected`.\n- Otherwise return the **lexicographically smallest** valid topological ordering (i.e. whenever multiple nodes have in-degree 0, always pick the smallest node ID next).",
+    "bloodSignatureHint": "Namespace must be `namespace task_topo`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct Edge { pub from: u64, pub to: u64 }\n\n@derive(Copy, Eq, Show)\npub enum GraphError { InvalidNode, CycleDetected }\n\npub fn topo_sort(num_nodes: u64, edges: Vec<Edge>) -> Vec<u64> fails { GraphError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Edge { pub from: usize, pub to: usize }\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum GraphError { InvalidNode, CycleDetected }\n\npub fn topo_sort(num_nodes: usize, edges: Vec<Edge>) -> Result<Vec<usize>, GraphError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["graph", "topological-sort", "kahn", "cycle-detection", "errors"]
+}

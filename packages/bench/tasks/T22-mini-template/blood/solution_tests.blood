@@ -1,0 +1,23 @@
+namespace task_tpl
+
+test "template renderer expands keys, trims tags, handles escapes, and emits exact errors" {
+    let vars: Map<str, str> = Map.new()
+    vars.insert("name", "Blood")
+    vars.insert("ver", "0.0.29")
+
+    assert render_template("Hello {{ name }} v{{ver}}!", vars)? == "Hello Blood v0.0.29!"
+    assert render_template("Literal \\{{name\\}} and {{name}}", vars)? == "Literal {{name}} and Blood"
+    assert render_template("Single {brace} ok", vars)? == "Single {brace} ok"
+
+    let e1: Result<str, TplError> = try render_template("Hi {{missing}}", vars)
+    assert e1 == .Err(.MissingKey { key: "missing" })
+
+    let e2: Result<str, TplError> = try render_template("Hi {{  }}", vars)
+    assert e2 == .Err(.EmptyKey { at: 3 })
+
+    let e3: Result<str, TplError> = try render_template("Hi {{oops", vars)
+    assert e3 == .Err(.UnclosedTag { at: 3 })
+
+    let e4: Result<str, TplError> = try render_template("Hi }}", vars)
+    assert e4 == .Err(.UnexpectedClose { at: 3 })
+}

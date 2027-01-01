@@ -1,0 +1,96 @@
+namespace task_cron
+
+@derive(Copy, Eq, Show)
+pub struct BadCron {}
+
+fn parse_uint(s: str) -> u64 fails { BadCron } {
+    if s.is_empty() {
+        fail BadCron {}
+    }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 {
+            fail BadCron {}
+        }
+    }
+    std.num.parse_u64(s) catch {
+        std.Malformed { .. } => fail BadCron {},
+        std.Overflow { .. } => fail BadCron {},
+    }
+}
+
+fn match_item(item: str, val: u64, lo: u64, hi: u64) -> bool fails { BadCron } {
+    if item.is_empty() {
+        fail BadCron {}
+    }
+    let range_part: str = item.clone()
+    let step: u64 = 1
+    let slash_opt: Option<u64> = try item.find("/")
+    if slash_opt is .Some(slash) {
+        range_part = item[0..slash].clone()
+        let step_s = item[slash + 1..item.len()].clone()
+        step = parse_uint(step_s)?
+        if step == 0 {
+            fail BadCron {}
+        }
+    }
+    if range_part == "*" {
+        return val >= lo && val <= hi && (val - lo) % step == 0
+    }
+    let dash_opt: Option<u64> = try range_part.find("-")
+    if dash_opt is .Some(dash) {
+        let a = parse_uint(range_part[0..dash])?
+        let b = parse_uint(range_part[dash + 1..range_part.len()])?
+        if a < lo || b > hi || a > b {
+            fail BadCron {}
+        }
+        return val >= a && val <= b && (val - a) % step == 0
+    }
+    if slash_opt.is_some() {
+        fail BadCron {}
+    }
+    let n = parse_uint(range_part)?
+    if n < lo || n > hi {
+        fail BadCron {}
+    }
+    val == n
+}
+
+fn match_field(field: str, val: u64, lo: u64, hi: u64) -> bool fails { BadCron } {
+    if field.is_empty() {
+        fail BadCron {}
+    }
+    let items = field.split(",")
+    let matched = false
+    for i in 0..items.len() {
+        if match_item(items[i], val, lo, hi)? {
+            matched = true
+        }
+    }
+    matched
+}
+
+fn split_fields(expr: str) -> Vec<str> {
+    let raw = expr.trim().split(" ")
+    let out: Vec<str> = []
+    for i in 0..raw.len() {
+        let s = raw[i].trim()
+        if !s.is_empty() {
+            out.push(s.clone())
+        }
+    }
+    out
+}
+
+pub fn cron_matches(expr: str, minute: u64, hour: u64, dom: u64, month: u64, dow: u64) -> bool fails { BadCron } {
+    let fields = split_fields(expr)
+    if fields.len() != 5 {
+        fail BadCron {}
+    }
+    let m1 = match_field(fields[0], minute, 0, 59)?
+    let m2 = match_field(fields[1], hour, 0, 23)?
+    let m3 = match_field(fields[2], dom, 1, 31)?
+    let m4 = match_field(fields[3], month, 1, 12)?
+    let m5 = match_field(fields[4], dow, 0, 6)?
+    m1 && m2 && m3 && m4 && m5
+}

@@ -1,0 +1,22 @@
+{
+  "id": "T06-json-events",
+  "title": "JSON Event Parser & Booster (@derive(std.Json))",
+  "tier": "T6-derive-json",
+  "difficulty": "medium",
+  "description": "Decode a typed JSON event object, validate non-empty kind, add a score bonus, and re-encode as valid JSON.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `boost_event_score(raw_json, bonus)`:\n- Input `raw_json` is a JSON object with fields `id` (u64), `kind` (non-empty string), and `score` (u64), e.g. `{\"id\":7,\"kind\":\"click\",\"score\":10}`.\n- Parse the JSON object. If the JSON is invalid, missing any required field, has wrong types, or `kind` is empty (`\"\"`), fail with `BadEvent`.\n- Otherwise return the updated `score + bonus` as a `u64`, AND implement `encode_event(id, kind, score)` returning a valid JSON string representing `{\"id\":<id>,\"kind\":\"<kind>\",\"score\":<score>}`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_json`.\nUse `@derive(std.Json)` + `std.json.decode` / `std.json.encode`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct BadEvent {}\n\npub fn boost_event_score(raw_json: str, bonus: u64) -> u64 fails { BadEvent }\npub fn encode_event(id: u64, kind: str, score: u64) -> str\n```",
+    "rustSignatureHint": "Zero external crates (`std` only). Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct BadEvent;\n\npub fn boost_event_score(raw_json: &str, bonus: u64) -> Result<u64, BadEvent>\npub fn encode_event(id: u64, kind: &str, score: u64) -> String\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["json", "derive", "serialization", "validation"]
+}

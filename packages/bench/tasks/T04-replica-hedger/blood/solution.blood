@@ -1,0 +1,5 @@
+namespace task_hedge
+
+pub fn hedge_race(primary_ms: i64, replica_ms: i64, timeout_ms: i64) -> str needs { std.tasks.Tasks } {
+    ""
+}

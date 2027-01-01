@@ -1,0 +1,44 @@
+namespace task_ledger
+
+@derive(Copy, Eq, Show)
+pub enum TransferError {
+    ZeroAmount,
+    SameAccount,
+    UnknownAccount,
+    InsufficientFunds,
+}
+
+pub struct Ledger {
+    accounts: Map<str, u64>,
+}
+
+pub fn new_ledger() -> Ledger {
+    Ledger { accounts: Map.new() }
+}
+
+pub fn deposit(mut ledger: Ledger, account: str, amount: u64) {
+    let cur = ledger.accounts.lookup(account) ?? 0
+    ledger.accounts.insert(account.clone(), cur + amount)
+}
+
+pub fn balance(ledger: Ledger, account: str) -> u64 {
+    ledger.accounts.lookup(account) ?? 0
+}
+
+pub fn transfer(mut ledger: Ledger, from: str, to: str, amount: u64) fails { TransferError } {
+    if amount == 0 {
+        fail .ZeroAmount
+    }
+    if from == to {
+        fail .SameAccount
+    }
+    let .Some(from_bal) = ledger.accounts.lookup(from) else {
+        fail .UnknownAccount
+    }
+    if from_bal < amount {
+        fail .InsufficientFunds
+    }
+    let to_bal = ledger.accounts.lookup(to) ?? 0
+    ledger.accounts.insert(from.clone(), from_bal - amount)
+    ledger.accounts.insert(to.clone(), to_bal + amount)
+}

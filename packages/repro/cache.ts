@@ -1,0 +1,110 @@
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { SandboxResult } from "../core/types.ts";
+
+/**
+ * Content-addressed verdict cache keyed by SHA-256(version + mode + code).
+ * Avoids re-executing identical snippets across Blood Repro visitors.
+ */
+export class VerdictCache {
+  private dir: string;
+  private mem = new Map<string, SandboxResult>();
+
+  constructor(rootDir: string) {
+    this.dir = join(rootDir, ".repro-store", "verdicts");
+    mkdirSync(this.dir, { recursive: true });
+  }
+
+  key(version: string, mode: string, code: string): string {
+    return createHash("sha256").update(`${version}\0${mode}\0${code}`).digest("hex").slice(0, 24);
+  }
+
+  get(version: string, mode: string, code: string): SandboxResult | null {
+    const k = this.key(version, mode, code);
+    const inMem = this.mem.get(k);
+    if (inMem) return inMem;
+    const file = join(this.dir, `${k}.json`);
+    if (!existsSync(file)) return null;
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8")) as SandboxResult;
+      this.mem.set(k, parsed);
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  set(version: string, mode: string, code: string, result: SandboxResult): void {
+    const k = this.key(version, mode, code);
+    this.mem.set(k, result);
+    writeFileSync(join(this.dir, `${k}.json`), JSON.stringify(result), "utf8");
+  }
+}
+
+/**
+ * Simple in-memory per-IP token-bucket rate limiter for hosted Blood Repro.
+ */
+export class IpRateLimiter {
+  private buckets = new Map<string, { tokens: number; lastRefillMs: number }>();
+  private capacity: number;
+  private refillPerSec: number;
+
+  constructor(capacity = 12, refillPerMin = 24) {
+    this.capacity = capacity;
+    this.refillPerSec = refillPerMin / 60;
+  }
+
+  allow(ip: string): { ok: boolean; retryAfterSec: number } {
+    const now = Date.now();
+    const b = this.buckets.get(ip) ?? { tokens: this.capacity, lastRefillMs: now };
+    const elapsed = (now - b.lastRefillMs) / 1000;
+    b.tokens = Math.min(this.capacity, b.tokens + elapsed * this.refillPerSec);
+    b.lastRefillMs = now;
+
+    if (b.tokens >= 1) {
+      b.tokens -= 1;
+      this.buckets.set(ip, b);
+      return { ok: true, retryAfterSec: 0 };
+    }
+    this.buckets.set(ip, b);
+    const need = 1 - b.tokens;
+    return { ok: false, retryAfterSec: Math.ceil(need / this.refillPerSec) };
+  }
+}
+
+/**
+ * Bounded async semaphore so concurrent matrix/shrink requests cannot saturate CPU/RAM.
+ */
+export class ConcurrencyGate {
+  private active = 0;
+  private queue: Array<() => void> = [];
+  private limit: number;
+  private maxQueued: number;
+
+  constructor(limit = 2, maxQueued = 16) {
+    this.limit = limit;
+    this.maxQueued = maxQueued;
+  }
+
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.active >= this.limit) {
+      if (this.queue.length >= this.maxQueued) {
+        throw new Error("Server busy: sandbox queue is full, please retry in a few seconds");
+      }
+      await new Promise<void>((resolve) => this.queue.push(resolve));
+    }
+    this.active++;
+    try {
+      return await fn();
+    } finally {
+      this.active--;
+      const next = this.queue.shift();
+      if (next) next();
+    }
+  }
+
+  stats(): { active: number; queued: number; limit: number } {
+    return { active: this.active, queued: this.queue.length, limit: this.limit };
+  }
+}

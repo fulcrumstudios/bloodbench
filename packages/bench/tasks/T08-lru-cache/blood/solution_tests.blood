@@ -1,0 +1,105 @@
+namespace task_lru
+
+test "lru basic eviction, refresh on get, and zero capacity" {
+    let z = new_lru(0)
+    put(mut z, "a", 1)
+    assert len(z) == 0
+    assert get(mut z, "a").is_none()
+
+    let c = new_lru(2)
+    put(mut c, "a", 10)
+    put(mut c, "b", 20)
+    assert len(c) == 2
+    assert get(mut c, "a") == .Some(10)
+    // "b" is now LRU
+    put(mut c, "c", 30)
+    assert len(c) == 2
+    assert get(mut c, "b").is_none()
+    assert get(mut c, "a") == .Some(10)
+    assert get(mut c, "c") == .Some(30)
+
+    // Updating existing key refreshes recency without evicting
+    put(mut c, "a", 11)
+    put(mut c, "d", 40)
+    assert get(mut c, "c").is_none()
+    assert get(mut c, "a") == .Some(11)
+    assert get(mut c, "d") == .Some(40)
+}
+
+fn key_for(i: u64) -> str {
+    if i == 0 { "k0" } else if i == 1 { "k1" } else if i == 2 { "k2" } else if i == 3 { "k3" } else { "k4" }
+}
+
+test "lru matches vector oracle under random access" (seed: u64, mut t: std.Tape) {
+    let cap = t.pick(4) + 1
+    let c = new_lru(cap)
+    let ok_keys: Vec<str> = []
+    let ok_vals: Vec<u64> = []
+
+    for _ in 0..40 {
+        let op = t.pick(2)
+        let k = key_for(t.pick(5))
+        if op == 0 {
+            let v = t.pick(100)
+            put(mut c, k, v)
+            // Update oracle
+            let found: Option<u64> = .None
+            for i in 0..ok_keys.len() {
+                if ok_keys[i] == k { found = .Some(i) }
+            }
+            if found is .Some(idx) {
+                let nk: Vec<str> = []
+                let nv: Vec<u64> = []
+                for i in 0..ok_keys.len() {
+                    if i != idx {
+                        nk.push(ok_keys[i].clone())
+                        nv.push(ok_vals[i])
+                    }
+                }
+                nk.push(k.clone())
+                nv.push(v)
+                ok_keys = move nk
+                ok_vals = move nv
+            } else {
+                if ok_keys.len() == cap {
+                    let nk: Vec<str> = []
+                    let nv: Vec<u64> = []
+                    for i in 1..ok_keys.len() {
+                        nk.push(ok_keys[i].clone())
+                        nv.push(ok_vals[i])
+                    }
+                    ok_keys = move nk
+                    ok_vals = move nv
+                }
+                ok_keys.push(k.clone())
+                ok_vals.push(v)
+            }
+        } else {
+            let got = get(mut c, k)
+            let found: Option<u64> = .None
+            for i in 0..ok_keys.len() {
+                if ok_keys[i] == k { found = .Some(i) }
+            }
+            if found is .Some(idx) {
+                let want = ok_vals[idx]
+                assert got == .Some(want)
+                let nk: Vec<str> = []
+                let nv: Vec<u64> = []
+                for i in 0..ok_keys.len() {
+                    if i != idx {
+                        nk.push(ok_keys[i].clone())
+                        nv.push(ok_vals[i])
+                    }
+                }
+                nk.push(k.clone())
+                nv.push(want)
+                ok_keys = move nk
+                ok_vals = move nv
+            } else {
+                assert got.is_none()
+            }
+        }
+        assert len(c) == ok_keys.len()
+        assert len(c) <= cap
+    }
+}

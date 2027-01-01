@@ -1,0 +1,8 @@
+namespace task_semver
+
+@derive(Copy, Eq, Show)
+pub struct BadSemver {}
+
+pub fn sort_versions(versions: Vec<str>) -> Vec<str> fails { BadSemver } {
+    fail BadSemver {}
+}

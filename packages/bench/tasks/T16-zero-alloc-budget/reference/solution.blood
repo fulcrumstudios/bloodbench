@@ -1,0 +1,61 @@
+namespace task_zero_alloc
+
+fn is_ws(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 13
+}
+
+pub fn sum_kv_field(blob: str, target_key: str) -> u64 {
+    let klen = target_key.len()
+    if klen == 0 {
+        return 0
+    }
+    let n = blob.len()
+    let i: u64 = 0
+    let total: u64 = 0
+
+    while i < n {
+        while i < n && is_ws(blob.byte(i)) {
+            i += 1
+        }
+        if i >= n {
+            break
+        }
+        let start = i
+        while i < n && !is_ws(blob.byte(i)) {
+            i += 1
+        }
+        let end = i
+        let tok_len = end - start
+        if tok_len <= klen + 1 {
+            continue
+        }
+        if blob.byte(start + klen) != 61 {
+            continue
+        }
+        let key_match = true
+        for k in 0..klen {
+            if blob.byte(start + k) != target_key.byte(k) {
+                key_match = false
+                break
+            }
+        }
+        if !key_match {
+            continue
+        }
+        let vstart = start + klen + 1
+        let val: u64 = 0
+        let valid = true
+        for p in vstart..end {
+            let b = blob.byte(p)
+            if b < 48 || b > 57 {
+                valid = false
+                break
+            }
+            val = val * 10 + (b - 48).to_u64()
+        }
+        if valid {
+            total += val
+        }
+    }
+    total
+}

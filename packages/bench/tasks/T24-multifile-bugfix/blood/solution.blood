@@ -1,0 +1,18 @@
+namespace task_book
+
+pub struct Book {
+    bids: Vec<Order>,
+    asks: Vec<Order>,
+}
+
+pub fn new_book() -> Book {
+    Book { bids: [], asks: [] }
+}
+
+pub fn submit(mut book: Book, order: Order) -> Vec<Fill> {
+    []
+}
+
+pub fn resting_count(book: Book) -> u64 {
+    0
+}

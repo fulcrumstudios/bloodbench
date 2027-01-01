@@ -1,0 +1,22 @@
+{
+  "id": "T09-retry-backoff",
+  "title": "Exponential Backoff Retry (Multi-Service Composition & Error Routing)",
+  "tier": "T9-resilience-services",
+  "difficulty": "hard",
+  "description": "Compose two typed Blood services (RemoteApi and Sleeper) to implement exponential backoff retry that stops immediately on Fatal errors.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `fetch_with_backoff(max_attempts, base_ms)`:\n- Calls `RemoteApi.call(attempt)` for `attempt = 0, 1, ..., max_attempts - 1`.\n- If `max_attempts == 0`, fail immediately with `FetchFailed.Exhausted` without calling `RemoteApi` or sleeping.\n- If `RemoteApi.call(attempt)` succeeds, return its string immediately.\n- If it fails with `Fatal`, stop immediately and fail with `FetchFailed.Fatal` (no further retries or sleeps).\n- If it fails with `Transient`:\n  - If another attempt remains (`attempt + 1 < max_attempts`), call `Sleeper.sleep_ms(base_ms * 2^attempt)` and continue.\n  - If that was the last attempt, fail with `FetchFailed.Exhausted` without sleeping again.",
+    "bloodSignatureHint": "Namespace must be `namespace task_retry`.\nAnother file `api.blood` in the package already defines:\n```blood\n@derive(Copy, Eq, Show) pub struct Transient {}\n@derive(Copy, Eq, Show) pub struct Fatal {}\npub service RemoteApi {\n    fn call(attempt: u64) -> str fails { Transient, Fatal }\n}\npub service Sleeper {\n    fn sleep_ms(ms: u64)\n}\n```\nDo NOT redefine those. Define in `solution.blood`:\n```blood\n@derive(Copy, Eq, Show)\npub enum FetchFailed { Fatal, Exhausted }\n\npub fn fetch_with_backoff(max_attempts: u64, base_ms: u64) -> str needs { RemoteApi, Sleeper } fails { FetchFailed }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ApiError { Transient, Fatal }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum FetchFailed { Fatal, Exhausted }\npub trait RemoteApi {\n    fn call(&mut self, attempt: u64) -> Result<String, ApiError>;\n    fn sleep_ms(&mut self, ms: u64);\n}\npub fn fetch_with_backoff<A: RemoteApi>(api: &mut A, max_attempts: u64, base_ms: u64) -> Result<String, FetchFailed>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["effects", "multi-service", "retry", "backoff", "errors"]
+}

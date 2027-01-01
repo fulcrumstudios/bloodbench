@@ -1,0 +1,23 @@
+{
+  "id": "T25-ring-buffer",
+  "title": "Zero-Alloc Circular Ring Buffer (@budget + Differential Tape Oracle)",
+  "tier": "T25-ring-buffer",
+  "difficulty": "hard",
+  "description": "Implement a fixed-capacity circular ring buffer with O(1) wrap-around push/pop/peek and ZERO heap allocations after construction, verified by @budget and a randomized std.Tape oracle.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a fixed-capacity circular ring buffer (`Ring`) storing `u64` values:\n- `new_ring(cap)`: pre-allocates fixed capacity `cap` (`0` means always full).\n- `len(r) -> u64`, `is_full(r) -> bool`, `peek(r) -> Option<u64>` (returns front element without removing it).\n- `push(mut r, val) -> bool`: if full, returns `false` without modifying buffer; else pushes to back and returns `true`.\n- `pop(mut r) -> Option<u64>`: removes and returns front element, or `.None`/`None` if empty.\n- CRITICAL BLOOD CONSTRAINT: Hidden tests run a sequence of `push`/`pop`/`peek` calls inside `@budget(max_heap_allocs: 0, max_buffer_copies: 0)` AFTER `new_ring(cap)`! You MUST use modular wrap-around indices over a pre-sized `Vec.filled(cap, 0u64)` — rebuilding/shifting/cloning the `Vec` will TRAP with `heap_budget_exceeded`!",
+    "bloodSignatureHint": "Namespace must be `namespace task_ring`.\nDefine:\n```blood\npub struct Ring { ... }\npub fn new_ring(cap: u64) -> Ring\npub fn len(r: Ring) -> u64\npub fn is_full(r: Ring) -> bool\npub fn peek(r: Ring) -> Option<u64>\npub fn push(mut r: Ring, val: u64) -> bool\npub fn pop(mut r: Ring) -> Option<u64>\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\npub struct Ring { ... }\npub fn new_ring(cap: usize) -> Ring\npub fn len(r: &Ring) -> usize\npub fn is_full(r: &Ring) -> bool\npub fn peek(r: &Ring) -> Option<u64>\npub fn push(r: &mut Ring, val: u64) -> bool\npub fn pop(r: &mut Ring) -> Option<u64>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["ring-buffer", "zero-alloc", "budget", "property-test"]
+}

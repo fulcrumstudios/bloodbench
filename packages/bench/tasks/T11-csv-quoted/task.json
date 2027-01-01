@@ -1,0 +1,22 @@
+{
+  "id": "T11-csv-quoted",
+  "title": "RFC-4180 Quoted CSV Line Parser (State Machine & Escapes)",
+  "tier": "T11-parsers-csv",
+  "difficulty": "medium",
+  "description": "Parse a single RFC-4180 CSV line supporting quoted fields, embedded commas, and escaped double-quotes (\"\"), rejecting unclosed quotes or stray text after closing quotes.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `parse_csv_line(line)` returning a list of field strings:\n- Empty string `\"\"` returns an empty list `[]`.\n- Unquoted fields are separated by `,` (e.g. `\"a,b,c\"` -> `[\"a\", \"b\", \"c\"]`, `\"a,,\"` -> `[\"a\", \"\", \"\"]`, `\",\"` -> `[\"\", \"\"]`).\n- A field starting with `\"` is a quoted field: commas inside it are literal, `\"\"` represents a literal `\"`, and it must close with `\"` followed immediately by `,` or end-of-line.\n- Fail with `CsvError` on: unclosed quote (`\"abc`), a quote appearing inside an unquoted field (`a\"b,c`), or non-comma characters immediately after a closing quote (`\"a\"x,b`).",
+    "bloodSignatureHint": "Namespace must be `namespace task_csv`.\nDefine:\n```blood\n@derive(Copy, Eq, Show)\npub struct CsvError { pub at: u64 }\n\npub fn parse_csv_line(line: str) -> Vec<str> fails { CsvError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct CsvError { pub at: usize }\n\npub fn parse_csv_line(line: &str) -> Result<Vec<String>, CsvError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["parser", "csv", "state-machine", "strings", "errors"]
+}

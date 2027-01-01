@@ -1,0 +1,20 @@
+namespace task_lru
+
+pub struct LruCache {
+    cap: u64,
+}
+
+pub fn new_lru(capacity: u64) -> LruCache {
+    LruCache { cap: capacity }
+}
+
+pub fn len(cache: LruCache) -> u64 {
+    0
+}
+
+pub fn get(mut cache: LruCache, key: str) -> Option<u64> {
+    .None
+}
+
+pub fn put(mut cache: LruCache, key: str, val: u64) {
+}

@@ -1,0 +1,33 @@
+namespace task_path
+
+pub fn canonicalize_posix(path: str) -> str {
+    let abs = path.starts_with("/")
+    let parts = path.split("/")
+    let stack: Vec<str> = []
+    for i in 0..parts.len() {
+        let p = parts[i]
+        if p.is_empty() || p == "." {
+            continue
+        }
+        if p == ".." {
+            if !stack.is_empty() && stack[stack.len() - 1] != ".." {
+                let _ = try stack.pop()
+            } else if !abs {
+                stack.push("..")
+            }
+        } else {
+            stack.push(p.clone())
+        }
+    }
+    if stack.is_empty() {
+        return if abs { "/" } else { "." }
+    }
+    let joined = std.text.join(stack, "/")
+    if abs {
+        let out = "/"
+        out.push(joined)
+        out
+    } else {
+        joined
+    }
+}

@@ -1,0 +1,8 @@
+namespace task_wal
+
+pub fn append_set(mut log: std.bytes.Bytes, key: str, val: str) {}
+pub fn append_del(mut log: std.bytes.Bytes, key: str) {}
+
+pub fn replay_wal(raw: [u8]) -> Map<str, str> {
+    Map.new()
+}

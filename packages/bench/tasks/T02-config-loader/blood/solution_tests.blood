@@ -1,0 +1,29 @@
+namespace task_config
+
+layer FixtureStore: ConfigStore {
+    fn read_text(path: str) -> str fails { NotFound } {
+        match path {
+            "good.conf" => "\n  # main server port\n   9090  \n# trailing\n3000\n",
+            "zero.conf" => "# bad\n0\n",
+            "high.conf" => "65536\n",
+            "max.conf" => "65535\n",
+            "min.conf" => "1",
+            "comments.conf" => "# only comments\n   \n# nothing here\n",
+            "garbage.conf" => "abc\n9000\n",
+            _ => fail NotFound {},
+        }
+    }
+}
+
+test "config loader handles comments, blanks, range, and missing files via ConfigStore" {
+    provide { FixtureStore } {
+        assert load_port("missing.conf", 8080) == 8080
+        assert load_port("good.conf", 8080) == 9090
+        assert load_port("zero.conf", 8080) == 8080
+        assert load_port("high.conf", 8080) == 8080
+        assert load_port("max.conf", 8080) == 65535
+        assert load_port("min.conf", 8080) == 1
+        assert load_port("comments.conf", 4040) == 4040
+        assert load_port("garbage.conf", 4040) == 4040
+    }
+}

@@ -1,0 +1,17 @@
+namespace task_bucket
+
+pub struct Bucket {
+    cap: u64,
+}
+
+pub fn new_bucket(cap: u64, rate_per_sec: u64, start_ms: u64) -> Bucket {
+    Bucket { cap }
+}
+
+pub fn take(mut b: Bucket, now_ms: u64, cost: u64) -> bool {
+    false
+}
+
+pub fn available(mut b: Bucket, now_ms: u64) -> u64 {
+    0
+}

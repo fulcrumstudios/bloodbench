@@ -1,0 +1,93 @@
+namespace task_semver
+
+@derive(Copy, Eq, Show)
+pub struct BadSemver {}
+
+struct Parsed {
+    raw: str,
+    major: u64,
+    minor: u64,
+    patch: u64,
+    pre: Option<str>,
+}
+
+fn parse_num(s: str) -> u64 fails { BadSemver } {
+    if s.is_empty() {
+        fail BadSemver {}
+    }
+    if s.len() > 1 && s.byte(0) == 48 {
+        fail BadSemver {}
+    }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 {
+            fail BadSemver {}
+        }
+    }
+    std.num.parse_u64(s) catch {
+        std.Malformed { .. } => fail BadSemver {},
+        std.Overflow { .. } => fail BadSemver {},
+    }
+}
+
+fn parse_one(s: str) -> Parsed fails { BadSemver } {
+    let core: str = s.clone()
+    let pre: Option<str> = .None
+    let dash_opt: Option<u64> = try s.find("-")
+    if dash_opt is .Some(dash) {
+        core = s[0..dash].clone()
+        let tail = s[dash + 1..s.len()].clone()
+        if tail.is_empty() {
+            fail BadSemver {}
+        }
+        pre = .Some(move tail)
+    }
+    let parts = core.split(".")
+    if parts.len() != 3 {
+        fail BadSemver {}
+    }
+    let major = parse_num(parts[0])?
+    let minor = parse_num(parts[1])?
+    let patch = parse_num(parts[2])?
+    Parsed { raw: s.clone(), major, minor, patch, pre: move pre }
+}
+
+fn cmp_str(a: str, b: str) -> Ordering {
+    let min_len = if a.len() < b.len() { a.len() } else { b.len() }
+    for i in 0..min_len {
+        let ca = a.byte(i)
+        let cb = b.byte(i)
+        if ca < cb { return .Less }
+        if ca > cb { return .Greater }
+    }
+    if a.len() < b.len() { .Less } else if a.len() > b.len() { .Greater } else { .Equal }
+}
+
+fn cmp_parsed(a: Parsed, b: Parsed) -> Ordering {
+    if a.major != b.major { return if a.major < b.major { .Less } else { .Greater } }
+    if a.minor != b.minor { return if a.minor < b.minor { .Less } else { .Greater } }
+    if a.patch != b.patch { return if a.patch < b.patch { .Less } else { .Greater } }
+    match a.pre {
+        .None => match b.pre {
+            .None => .Equal,
+            .Some(_) => .Greater,
+        },
+        .Some(pa) => match b.pre {
+            .None => .Less,
+            .Some(pb) => cmp_str(pa, pb),
+        },
+    }
+}
+
+pub fn sort_versions(versions: Vec<str>) -> Vec<str> fails { BadSemver } {
+    let items: Vec<Parsed> = Vec.with_capacity(versions.len())
+    for i in 0..versions.len() {
+        items.push(parse_one(versions[i])?)
+    }
+    items.sort_by { a, b => cmp_parsed(a, b) }
+    let out: Vec<str> = Vec.with_capacity(items.len())
+    for i in 0..items.len() {
+        out.push(items[i].raw.clone())
+    }
+    out
+}

@@ -1,0 +1,32 @@
+namespace task_csv
+
+test "csv parser handles unquoted, quoted, escaped quotes, and trailing commas" {
+    assert parse_csv_line("")?.len() == 0
+
+    let r1 = parse_csv_line("a,b,c")?
+    assert r1.len() == 3 && r1[0] == "a" && r1[1] == "b" && r1[2] == "c"
+
+    let r2 = parse_csv_line("a,,")?
+    assert r2.len() == 3 && r2[0] == "a" && r2[1] == "" && r2[2] == ""
+
+    let r3 = parse_csv_line(",")?
+    assert r3.len() == 2 && r3[0] == "" && r3[1] == ""
+
+    let r4 = parse_csv_line("\"hello, world\",\"he said \"\"hi\"\"\",42")?
+    assert r4.len() == 3
+    assert r4[0] == "hello, world"
+    assert r4[1] == "he said \"hi\""
+    assert r4[2] == "42"
+
+    let r5 = parse_csv_line("\"\"")?
+    assert r5.len() == 1 && r5[0] == ""
+}
+
+test "csv parser rejects malformed quoting" {
+    let e1: Result<Vec<str>, CsvError> = try parse_csv_line("\"unclosed")
+    assert e1.is_err()
+    let e2: Result<Vec<str>, CsvError> = try parse_csv_line("a\"b,c")
+    assert e2.is_err()
+    let e3: Result<Vec<str>, CsvError> = try parse_csv_line("\"a\"x,b")
+    assert e3.is_err()
+}

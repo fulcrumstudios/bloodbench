@@ -1,0 +1,21 @@
+namespace task_config
+
+pub fn load_port(path: str, fallback: u64) -> u64 needs { ConfigStore } {
+    let text = ConfigStore.read_text(path) ?? ""
+    if text.is_empty() {
+        return fallback
+    }
+    let lines = text.lines()
+    for i in 0..lines.len() {
+        let line = lines[i].trim()
+        if line.is_empty() || line.starts_with("#") {
+            continue
+        }
+        let port = std.num.parse_u64(line) ?? 0
+        if port >= 1 && port <= 65535 {
+            return port
+        }
+        return fallback
+    }
+    fallback
+}

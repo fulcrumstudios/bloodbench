@@ -1,0 +1,13 @@
+namespace task_patch
+
+@derive(Copy, Eq, Show)
+pub enum PatchError {
+    InvalidJson,
+    InvalidOp,
+    KeyExists,
+    KeyMissing,
+}
+
+pub fn apply_patch_json(mut doc: Map<str, str>, patch_json: str) fails { PatchError } {
+    fail .InvalidJson
+}

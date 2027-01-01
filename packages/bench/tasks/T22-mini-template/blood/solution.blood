@@ -1,0 +1,13 @@
+namespace task_tpl
+
+@derive(Eq, Show)
+pub enum TplError {
+    UnclosedTag { at: u64 },
+    UnexpectedClose { at: u64 },
+    EmptyKey { at: u64 },
+    MissingKey { key: str },
+}
+
+pub fn render_template(tpl: str, vars: Map<str, str>) -> str fails { TplError } {
+    fail .EmptyKey { at: 0 }
+}

@@ -1,0 +1,18 @@
+namespace task_limiter
+
+pub struct FixedWindow {
+    limit: u64,
+    window_ms: u64,
+}
+
+pub fn new_limiter(limit: u64, window_ms: u64) -> FixedWindow {
+    FixedWindow { limit, window_ms }
+}
+
+pub fn allow(mut lim: FixedWindow, now_ms: u64) -> bool {
+    false
+}
+
+pub fn remaining(lim: FixedWindow, now_ms: u64) -> u64 {
+    0
+}

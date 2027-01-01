@@ -1,0 +1,19 @@
+namespace task_json
+
+test "json event decode, boost, and encode roundtrip" {
+    let s1 = boost_event_score("{\"id\": 7, \"kind\": \"click\", \"score\": 10}", 5)?
+    assert s1 == 15
+
+    let encoded = encode_event(99, "purchase", 250)
+    let s2 = boost_event_score(encoded, 50)?
+    assert s2 == 300
+
+    let bad1: Result<u64, BadEvent> = try boost_event_score("not json", 1)
+    assert bad1.is_err()
+
+    let bad2: Result<u64, BadEvent> = try boost_event_score("{\"id\":1,\"kind\":\"\",\"score\":2}", 1)
+    assert bad2.is_err()
+
+    let bad3: Result<u64, BadEvent> = try boost_event_score("{\"id\":1,\"kind\":\"ok\"}", 1)
+    assert bad3.is_err()
+}

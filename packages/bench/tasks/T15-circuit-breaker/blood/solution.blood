@@ -1,0 +1,29 @@
+namespace task_breaker
+
+@derive(Copy, Eq, Show)
+pub enum BreakerState {
+    Closed,
+    Open,
+    HalfOpen,
+}
+
+pub struct Breaker {
+    fail_threshold: u64,
+    cooldown_ms: u64,
+}
+
+pub fn new_breaker(fail_threshold: u64, cooldown_ms: u64) -> Breaker {
+    Breaker { fail_threshold, cooldown_ms }
+}
+
+pub fn state(b: Breaker, now_ms: u64) -> BreakerState {
+    .Closed
+}
+
+pub fn allow_call(mut b: Breaker, now_ms: u64) -> bool {
+    false
+}
+
+pub fn record_success(mut b: Breaker) {}
+
+pub fn record_failure(mut b: Breaker, now_ms: u64) {}

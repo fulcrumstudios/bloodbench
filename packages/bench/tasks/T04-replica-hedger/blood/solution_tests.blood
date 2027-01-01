@@ -1,0 +1,11 @@
+namespace task_hedge
+
+test "deterministic replica hedge picks fastest branch instantaneously" {
+    provide { std.tasks.Tasks.Deterministic } {
+        assert hedge_race(10, 40, 100) == "primary"
+        assert hedge_race(40, 10, 100) == "replica"
+        assert hedge_race(5000, 3000, 250) == "timeout"
+        assert hedge_race(1000, 50, 200) == "replica"
+        assert hedge_race(20, 900, 50) == "primary"
+    }
+}

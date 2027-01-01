@@ -9,6 +9,27 @@ test("classifies Rust and JS/TS muscle-memory traps in Blood source", () => {
 
   const tsMistake = `/* comment */\nasync fn run() {\n  try { x } catch (e) {}\n}\n`;
   assert.ok(classifyTraps(tsMistake, [], "check", "syntax error").includes("ts_js_habit"));
+
+  // Blood's `let mut` syntax diagnostic mentions "removed" and "borrowed" — must NOT double-count as ownership_error
+  const letMutDiag = [
+    {
+      code: "old_syntax",
+      severity: "error",
+      message: "`let mut` was removed; bindings are mutable until borrowed or aliased",
+    },
+  ];
+  const letMutTraps = classifyTraps("let mut x = 1", letMutDiag, "check", letMutDiag[0].message);
+  assert.ok(letMutTraps.includes("rust_habit"));
+  assert.ok(!letMutTraps.includes("ownership_error"), "let mut syntax message must not trigger ownership_error");
+
+  // Genuine ownership diagnostic code must still classify as ownership_error
+  const realOwn = classifyTraps(
+    "pub fn f() {}",
+    [{ code: "view_escapes", severity: "error", message: "borrowed view escapes" }],
+    "check",
+    "rejected view_escapes",
+  );
+  assert.ok(realOwn.includes("ownership_error"));
 });
 
 test("extracts diagnostics from Blood JSON observation and refusal payloads", () => {

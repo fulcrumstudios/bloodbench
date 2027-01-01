@@ -184,21 +184,26 @@ export function matchApiDiffLines(apiDiffPath: string | undefined, code: string,
   }
   if (tokenWeights.size === 0) return [];
 
-  const scored: Array<{ score: number; line: string }> = [];
+  const scored: Array<{ score: number; declaredMatch: boolean; line: string }> = [];
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     let score = 0;
+    let declaredMatch = false;
     for (const [tok, w] of tokenWeights) {
       if (trimmed.includes(tok)) {
         // Extra boost if the symbol is the declared item name right after "- fn " / "+ fn "
-        const isDeclared = new RegExp(`^[+-]\\s+(?:fn|struct|enum|const|layer|service|type)\\s+${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(trimmed);
+        const isDeclared = new RegExp(`^[+-]\\s+(?:fn|struct|enum|const|layer|service|type)\\s+${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[(\\s<:,{])`).test(trimmed);
+        if (isDeclared) declaredMatch = true;
         score += isDeclared ? w * 5 : w;
       }
     }
-    if (score > 0) scored.push({ score, line: trimmed });
+    if (score > 0) scored.push({ score, declaredMatch, line: trimmed });
   }
 
-  scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 12).map((s) => s.line);
+  // Prefer exact declared-symbol hits over incidental effect/service mentions in unrelated functions
+  const directHits = scored.filter((s) => s.declaredMatch);
+  const pool = directHits.length > 0 ? directHits : scored;
+  pool.sort((a, b) => b.score - a.score);
+  return pool.slice(0, 12).map((s) => s.line);
 }

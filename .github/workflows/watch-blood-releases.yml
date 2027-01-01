@@ -76,19 +76,30 @@ jobs:
           LATEST: ${{ steps.check.outputs.latest }}
         run: |
           BRANCH="chore/blood-${LATEST}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "Release branch ${BRANCH} already exists on origin; skipping duplicate push & issue."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add packages/core/toolchain.ts fly.toml packages/bench/tasks/*/blood/package.blood
           git commit -m "chore(releases): add Blood ${LATEST} to toolchain list, Fly matrix & task pins"
-          git push -u origin "$BRANCH" --force-with-lease
+          git push -u origin "$BRANCH"
           COMPAT_NOTE="All BloodBench reference tasks verified green on ${LATEST}."
           if [ "${COMPAT_FAIL:-false}" = "true" ]; then
             COMPAT_NOTE="Some BloodBench reference tasks failed on ${LATEST} — inspect workflow logs for breaking compiler changes."
           fi
+          cat <<EOF > "$RUNNER_TEMP/release-issue.md"
+          Detected \`anomalyco/blood@${LATEST}\` and pushed branch \`${BRANCH}\`.
+
+          ${COMPAT_NOTE}
+
+          Open PR: https://github.com/fulcrumstudios/bloodbench/compare/main...${BRANCH}?expand=1
+          EOF
           gh issue create \
             --title "New Blood release detected: ${LATEST}" \
-            --body "Detected \`anomalyco/blood@${LATEST}\` and pushed branch \`${BRANCH}\`.\n\n${COMPAT_NOTE}\n\nOpen PR: https://github.com/fulcrumstudios/bloodbench/compare/main...${BRANCH}?expand=1"
+            --body-file "$RUNNER_TEMP/release-issue.md"
 
       - name: Setup flyctl (pinned SHA)
         if: steps.check.outputs.is_new == 'true' && inputs.deploy_fly != 'false'

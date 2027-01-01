@@ -22,8 +22,12 @@ const SOURCE_TRAP_RULES: PatternRule[] = [
   { category: "python_habit", pattern: /\belif\b/ },
 ];
 
+const OWNERSHIP_DIAG_CODE =
+  /^(?:view_escapes|use_uninit|use_after_move|linear_|not_mutable|borrow_|mut_alias|move_error|cannot_move|already_moved|double_mut|mut_borrow)/i;
+const OWNERSHIP_DIAG_MSG =
+  /\b(?:view_escapes|UseUninit|use after move|already moved|cannot move|linear type|linear value|not consumed|mutably borrowed|mutable alias|aliasing violation)\b/i;
+
 const DIAGNOSTIC_TRAP_RULES: PatternRule[] = [
-  { category: "ownership_error", pattern: /view_escapes|UseUninit|move|borrow|mut\b|ownership|linear|alias/i },
   { category: "effect_error", pattern: /\bneeds\b|\bfails\b|\bprovide\b|unhandled_failure|undeclared_failure|service_wiring|capability|unreachable_catch_arm/i },
   { category: "rust_habit", pattern: /let mut|lifetime|::|unwrap|old_syntax/i },
 ];
@@ -46,6 +50,13 @@ export function classifyTraps(
   const diagText = diagnostics.map((d) => `${d.code ?? ""} ${d.message}`).join("\n") + "\n" + rawOutput;
   for (const rule of DIAGNOSTIC_TRAP_RULES) {
     if (rule.pattern.test(diagText)) found.add(rule.category);
+  }
+  // Classify ownership errors from diagnostic codes or explicit ownership messages,
+  // avoiding Blood's `let mut` syntax-removal text ("was removed ... until borrowed").
+  const hasOwnershipCode = diagnostics.some((d) => d.code && OWNERSHIP_DIAG_CODE.test(d.code));
+  const sanitizedDiagText = diagText.replace(/[^\r\n]*(?:let\s+mut|was removed|old_syntax)[^\r\n]*/gi, "");
+  if (hasOwnershipCode || OWNERSHIP_DIAG_MSG.test(sanitizedDiagText)) {
+    found.add("ownership_error");
   }
   if (found.size === 0) found.add("syntax_or_type_error");
   return [...found];

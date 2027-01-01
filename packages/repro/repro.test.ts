@@ -44,6 +44,10 @@ test("Blood Repro detects real v0.0.28 -> v0.0.29 API transitions, matches api-d
   assert.equal(regMatrix.transition.lastPassingBeforeFail, "v0.0.28");
   assert.equal(regMatrix.transition.firstFailing, "v0.0.29");
   assert.ok(regMatrix.transition.apiDiffMatches.some((l) => l.includes("std.os.from_raw")), "should match std.os.from_raw in api-diff.txt");
+  assert.ok(
+    regMatrix.transition.apiDiffMatches.every((l) => l.includes("std.os.from_raw")),
+    `expected only direct std.os.from_raw matches, got: ${regMatrix.transition.apiDiffMatches.join(" | ")}`,
+  );
 
   // 2. Real v0.0.28 -> v0.0.29 addition: std.f64.next_up
   const addedSnippet = [
@@ -69,6 +73,7 @@ test("Blood Repro detects real v0.0.28 -> v0.0.29 API transitions, matches api-d
   assert.ok(addMatrix.transition.apiDiffMatches.some((l) => l.includes("std.f64.next_up")), "should match std.f64.next_up in api-diff.txt");
 
   const issueMd = formatGitHubIssueMarkdown(regMatrix, "https://repro.example/r/" + regMatrix.id);
+  assert.ok(issueMd.includes("Breaking API change detected"));
   assert.ok(issueMd.includes("v0.0.28"));
   assert.ok(issueMd.includes("v0.0.29"));
   assert.ok(issueMd.includes("api-diff.txt"));
@@ -148,6 +153,14 @@ test("analyzeTransition classifies pass/fail/pass sequences as non-monotonic and
     savePermalink(tmp, timedOutRes);
     const loaded = loadPermalink(tmp, "abcdef1234");
     assert.equal(loaded?.versions[1].stage, "check", "clean permalink must survive timed-out rerun");
+
+    // Pinned launch permalinks must survive pruning even when cap is exceeded
+    const pinnedRes = { ...cleanRes, id: "075ac7cd5a" };
+    savePermalink(tmp, pinnedRes, 2);
+    savePermalink(tmp, { ...cleanRes, id: "1111111111" }, 2);
+    savePermalink(tmp, { ...cleanRes, id: "2222222222" }, 2);
+    savePermalink(tmp, { ...cleanRes, id: "3333333333" }, 2);
+    assert.ok(loadPermalink(tmp, "075ac7cd5a") !== null, "pinned launch permalink must never be evicted");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

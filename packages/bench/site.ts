@@ -245,7 +245,7 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
   .pill.blood { border-color:#e6394666; color:#ff808b; background:#e6394614; }
   .pill.rust { border-color:#f39c1266; color:#f9c46b; background:#f39c1214; }
   .bar-wrap { width:72px; height:7px; background:#1e2334; border-radius:999px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:7px; }
-  .bar-fill { height:100%; background:linear-gradient(90deg,var(--red),var(--green)); }
+  .bar-fill { display:block; height:100%; background:linear-gradient(90deg,var(--red),var(--green)); }
   .cell { display:inline-block; min-width:34px; text-align:center; padding:2px 6px; border-radius:5px; font-size:11px; font-family:ui-monospace,monospace; font-weight:600; }
   .cell.t1 { background:#2ecc7126; color:#7ff0ac; border:1px solid #2ecc7155; }
   .cell.t2 { background:#4ea8de24; color:#8fd0f7; border:1px solid #4ea8de55; }

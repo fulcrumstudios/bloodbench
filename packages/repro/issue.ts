@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReproMatrixResult } from "../core/types.ts";
 
@@ -20,7 +20,8 @@ export function formatGitHubIssueMarkdown(result: ReproMatrixResult, permalinkUr
   const t = result.transition;
   let headline = "";
   if (t.kind === "regression") {
-    headline = `**Regression detected:** passes on \`${t.lastPassingBeforeFail}\`, fails starting on \`${t.firstFailing}\`.`;
+    const label = t.apiDiffMatches.length > 0 ? "Breaking API change detected" : "Regression detected";
+    headline = `**${label}:** passes on \`${t.lastPassingBeforeFail}\`, fails starting on \`${t.firstFailing}\`.`;
   } else if (t.kind === "fixed") {
     headline = `**Behavior change / fix:** fails on \`${t.firstFailing}\`, passes starting on \`${t.firstPassing}\`.`;
   } else if (t.kind === "all-fail") {
@@ -66,9 +67,24 @@ export function formatGitHubIssueMarkdown(result: ReproMatrixResult, permalinkUr
     .join("\n");
 }
 
-const MAX_STORED_PERMALINKS = 1_000;
+const DEFAULT_MAX_STORED_PERMALINKS = 25_000;
+const BUILTIN_PINNED_PERMALINKS = new Set([
+  "075ac7cd5a", // Launch example: std.os.from_raw v0.0.27..v0.0.30
+  "1a1708d908", // anomalyco/blood#13174 v0.0.27..v0.0.30
+  "fe6e5cb38d", // anomalyco/blood#13175 v0.0.27..v0.0.30
+]);
 
-export function savePermalink(rootDir: string, result: ReproMatrixResult): string {
+export function getPinnedPermalinkIds(): Set<string> {
+  const pinned = new Set(BUILTIN_PINNED_PERMALINKS);
+  const envVal = process.env.BLOOD_REPRO_PINNED_IDS ?? "";
+  for (const part of envVal.split(",")) {
+    const id = part.trim();
+    if (/^[a-f0-9]{6,32}$/.test(id)) pinned.add(id);
+  }
+  return pinned;
+}
+
+export function savePermalink(rootDir: string, result: ReproMatrixResult, maxFiles?: number): string {
   const dir = join(rootDir, ".repro-store");
   mkdirSync(dir, { recursive: true });
   const filePath = join(dir, `${result.id}.json`);
@@ -87,21 +103,25 @@ export function savePermalink(rootDir: string, result: ReproMatrixResult): strin
   }
 
   writeFileSync(filePath, JSON.stringify(result, null, 2), "utf8");
-  pruneJsonDir(dir, MAX_STORED_PERMALINKS);
+  const cap = maxFiles ?? Number(process.env.BLOOD_REPRO_MAX_PERMALINKS ?? DEFAULT_MAX_STORED_PERMALINKS);
+  pruneJsonDir(dir, cap, getPinnedPermalinkIds());
   return result.id;
 }
 
-function pruneJsonDir(dir: string, maxFiles: number): void {
+function pruneJsonDir(dir: string, maxFiles: number, pinnedIds: Set<string>): void {
   try {
     const files = readdirSync(dir)
       .filter((f) => f.endsWith(".json"))
       .map((f) => {
         const p = join(dir, f);
-        return { p, mtimeMs: statSync(p).mtimeMs };
+        const id = f.slice(0, -5);
+        return { p, id, pinned: pinnedIds.has(id), mtimeMs: statSync(p).mtimeMs };
       });
-    if (files.length <= maxFiles) return;
-    files.sort((a, b) => a.mtimeMs - b.mtimeMs);
-    for (const old of files.slice(0, files.length - maxFiles)) {
+    const evictable = files.filter((f) => !f.pinned);
+    const allowedEvictable = Math.max(0, maxFiles - (files.length - evictable.length));
+    if (evictable.length <= allowedEvictable) return;
+    evictable.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    for (const old of evictable.slice(0, evictable.length - allowedEvictable)) {
       try {
         unlinkSync(old.p);
       } catch {
@@ -117,5 +137,12 @@ export function loadPermalink(rootDir: string, id: string): ReproMatrixResult | 
   if (!/^[a-f0-9]{6,32}$/.test(id)) return null;
   const filePath = join(rootDir, ".repro-store", `${id}.json`);
   if (!existsSync(filePath)) return null;
+  // Refresh mtime on read (LRU) so active links resist pruning
+  try {
+    const now = new Date();
+    utimesSync(filePath, now, now);
+  } catch {
+    // ignore read-only fs errors
+  }
   return JSON.parse(readFileSync(filePath, "utf8")) as ReproMatrixResult;
 }

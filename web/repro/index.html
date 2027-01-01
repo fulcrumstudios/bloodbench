@@ -55,7 +55,7 @@
       <p class="sub">Paste Blood code, test across pre-baked Blood compiler releases in the BIR VM, cross-check <code>api-diff.txt</code>, delta-shrink, and copy an issue-ready repro link.</p>
     </div>
     <div class="row" style="margin:0">
-      <button id="preset-reg">Preset: v0.0.28 → v0.0.29 regression</button>
+      <button id="preset-reg">Preset: v0.0.28 → v0.0.29 breaking change</button>
       <button id="preset-add">Preset: v0.0.29 new API</button>
       <button id="preset-tape">Preset: std.Tape shrink</button>
     </div>
@@ -185,10 +185,11 @@ function renderResult(data) {
   const t = r.transition;
 
   if (t.kind === "regression") {
+    const hasApiDiff = Array.isArray(t.apiDiffMatches) && t.apiDiffMatches.length > 0;
     setBanner([
-      { tag: "strong", color: "var(--red)", text: "REGRESSION: " },
+      { tag: "strong", color: hasApiDiff ? "var(--amber)" : "var(--red)", text: hasApiDiff ? "BREAKING API CHANGE: " : "REGRESSION: " },
       "passed on ", { tag: "code", text: t.lastPassingBeforeFail || "?" },
-      ", broke on ", { tag: "code", text: t.firstFailing || "?" }
+      ", fails from ", { tag: "code", text: t.firstFailing || "?" }
     ]);
   } else if (t.kind === "fixed") {
     setBanner([

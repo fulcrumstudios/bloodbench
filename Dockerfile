@@ -1,5 +1,5 @@
 # Production container for hosting Blood Repro
-# Pre-bakes SHA-256 verified Linux x86_64 Blood releases (v0.0.21..v0.0.29),
+# Pre-bakes SHA-256 verified Linux x86_64 Blood releases (v0.0.21..v0.0.30),
 # fixes mounted Fly volume permissions on boot, then drops privileges to uid 10001.
 FROM node:22-bookworm-slim
 
@@ -18,7 +18,7 @@ COPY deploy/entrypoint.sh /app/deploy/entrypoint.sh
 RUN sed -i 's/\r$//' /app/deploy/entrypoint.sh && chmod +x /app/deploy/entrypoint.sh
 
 # Pre-warm Blood toolchains + api-diff.txt at build time
-ARG BLOOD_VERSIONS="v0.0.25 v0.0.26 v0.0.27 v0.0.28 v0.0.29"
+ARG BLOOD_VERSIONS="v0.0.25 v0.0.26 v0.0.27 v0.0.28 v0.0.29 v0.0.30"
 RUN mkdir -p /app/.toolchains /app/.repro-store && \
     node -e ' \
       import("./packages/core/toolchain.ts").then(async ({ ensureToolchain }) => { \

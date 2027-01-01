@@ -1,0 +1,82 @@
+namespace task_vm
+
+test "vm executes arithmetic, locals, loops, and subroutine call/ret" {
+    // Compute factorial(5) = 120 using locals[0]=n, locals[1]=acc
+    // 0: PUSH 5, 2: STORE 0, 4: PUSH 1, 6: STORE 1
+    // 8 (loop): LOAD 0, 10: JZ 28 (done)
+    // 12: LOAD 1, 14: LOAD 0, 16: MUL, 17: STORE 1
+    // 19: LOAD 0, 21: PUSH -1 (0xff), 23: ADD, 24: STORE 0
+    // 26: PUSH 0, 28? wait keep exact offsets:
+    // 0..1: 01 05; 2..3: 09 00; 4..5: 01 01; 6..7: 09 01
+    // 8..9: 08 00; 10..11: 0a 1e(30)
+    // 12..13: 08 01; 14..15: 08 00; 16: 04; 17..18: 09 01
+    // 19..20: 08 00; 21..22: 01 ff; 23: 02; 24..25: 09 00
+    // 26..27: 01 00; 28..29: 0a 08
+    // 30..31: 08 01; 32: ff
+    let prog: Vec<u8> = [
+        0x01u8, 0x05u8, 0x09u8, 0x00u8, 0x01u8, 0x01u8, 0x09u8, 0x01u8,
+        0x08u8, 0x00u8, 0x0au8, 30u8,
+        0x08u8, 0x01u8, 0x08u8, 0x00u8, 0x04u8, 0x09u8, 0x01u8,
+        0x08u8, 0x00u8, 0x01u8, 0xffu8, 0x02u8, 0x09u8, 0x00u8,
+        0x01u8, 0x00u8, 0x0au8, 8u8,
+        0x08u8, 0x01u8, 0xffu8,
+    ]
+    assert exec_vm(prog, 200)? == 120
+
+    // CALL square(7) = 49:
+    // 0..1: PUSH 7; 2..3: CALL 5; 4: HALT; 5: DUP; 6: MUL; 7: RET
+    let call_prog: Vec<u8> = [0x01u8, 7u8, 0x0bu8, 5u8, 0xffu8, 0x06u8, 0x04u8, 0x0cu8]
+    assert exec_vm(call_prog, 50)? == 49
+}
+
+test "vm enforces div-by-zero, gas, bounds, and signed push" {
+    let div0: Vec<u8> = [0x01u8, 10u8, 0x01u8, 0u8, 0x05u8, 0xffu8]
+    let r1: Result<i64, VmError> = try exec_vm(div0, 20)
+    assert r1 == .Err(.DivByZero)
+
+    // Infinite loop: 0: PUSH 0, 2: JZ 0
+    let inf: Vec<u8> = [0x01u8, 0u8, 0x0au8, 0u8]
+    let r2: Result<i64, VmError> = try exec_vm(inf, 10)
+    assert r2 == .Err(.OutOfGas)
+
+    // Recursive overflow: 0: CALL 0
+    let rec: Vec<u8> = [0x0bu8, 0u8]
+    let r3: Result<i64, VmError> = try exec_vm(rec, 30)
+    assert r3 == .Err(.CallDepthOverflow)
+
+    // Signed negative: -10 - (-3) = -7
+    let neg: Vec<u8> = [0x01u8, 246u8, 0x01u8, 253u8, 0x03u8, 0xffu8]
+    assert exec_vm(neg, 20)? == -7
+
+    // SWAP: PUSH 10, PUSH 3, SWAP, SUB -> 3 - 10 = -7
+    let swp: Vec<u8> = [0x01u8, 10u8, 0x01u8, 3u8, 0x07u8, 0x03u8, 0xffu8]
+    assert exec_vm(swp, 20)? == -7
+
+    // InvalidSlot, InvalidJump, InvalidOpcode, StackOverflow
+    let bad_slot: Vec<u8> = [0x08u8, 8u8, 0xffu8]
+    let rs: Result<i64, VmError> = try exec_vm(bad_slot, 10)
+    assert rs == .Err(.InvalidSlot)
+
+    let bad_jmp: Vec<u8> = [0x01u8, 0u8, 0x0au8, 99u8]
+    let rj: Result<i64, VmError> = try exec_vm(bad_jmp, 10)
+    assert rj == .Err(.InvalidJump)
+
+    let bad_op: Vec<u8> = [0x99u8]
+    let ro: Result<i64, VmError> = try exec_vm(bad_op, 10)
+    assert ro == .Err(.InvalidOpcode)
+
+    let ovf: Vec<u8> = [0x01u8, 1u8, 0x06u8, 0x01u8, 0u8, 0x0au8, 2u8]
+    let rov: Result<i64, VmError> = try exec_vm(ovf, 200)
+    assert rov == .Err(.StackOverflow)
+}
+
+test "property: arbitrary bytecode never panics and is deterministic" (seed: u64, mut random: std.Tape) {
+    let n = random.pick(40)
+    let code: Vec<u8> = []
+    for _ in 0..n {
+        code.push(random.pick(256).to_u8())
+    }
+    let a: Result<i64, VmError> = try exec_vm(code, 64)
+    let b: Result<i64, VmError> = try exec_vm(code, 64)
+    assert a == b
+}

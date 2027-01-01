@@ -1,0 +1,49 @@
+namespace task_raft
+
+pub fn new_node() -> RaftNode {
+    RaftNode { current_term: 0, commit_index: 0, log: [] }
+}
+
+pub fn handle_append_entries(mut node: RaftNode, req: AppendReq) -> AppendResp {
+    if req.term < node.current_term {
+        return AppendResp { term: node.current_term, success: false, match_index: 0 }
+    }
+    if req.term > node.current_term {
+        node.current_term = req.term
+    }
+
+    if req.prev_log_index > node.log.len() {
+        return AppendResp { term: node.current_term, success: false, match_index: 0 }
+    }
+    if req.prev_log_index > 0 {
+        if node.log[req.prev_log_index - 1].term != req.prev_log_term {
+            return AppendResp { term: node.current_term, success: false, match_index: 0 }
+        }
+    }
+
+    for k in 0..req.entries.len() {
+        let idx = req.prev_log_index + 1 + k
+        let incoming = req.entries[k]
+        if idx <= node.log.len() {
+            if node.log[idx - 1].term != incoming.term {
+                let target_len = idx - 1
+                while node.log.len() > target_len {
+                    let _: Result<LogEntry, std.NotFound> = try node.log.pop()
+                }
+                node.log.push(incoming)
+            }
+        } else {
+            node.log.push(incoming)
+        }
+    }
+
+    let last_new_index = req.prev_log_index + req.entries.len()
+    if req.leader_commit > node.commit_index {
+        let next_commit = if req.leader_commit < last_new_index { req.leader_commit } else { last_new_index }
+        if next_commit > node.commit_index {
+            node.commit_index = next_commit
+        }
+    }
+
+    AppendResp { term: node.current_term, success: true, match_index: last_new_index }
+}

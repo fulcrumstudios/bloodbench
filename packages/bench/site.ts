@@ -29,8 +29,6 @@ interface ModelRow {
   passAtN: number;
   avgTurnsToPass: number | null;
   avgOutputTokens: number;
-  avgTokens: number;
-  totalCostUsd: number;
   avgLatencySec: number | null;
   trapCounts: Record<string, number>;
   topTraps: string;
@@ -61,6 +59,20 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
   const webDir = join(rootDir, "web", "bench");
   mkdirSync(webDir, { recursive: true });
 
+  const existingJsonPath = join(webDir, "leaderboard.json");
+  const existingRows = new Map<string, ModelRow>();
+  if (existsSync(existingJsonPath)) {
+    try {
+      const prev = JSON.parse(readFileSync(existingJsonPath, "utf8")) as { rows?: Array<ModelRow & { avgTokens?: number; totalCostUsd?: number }> };
+      for (const r of prev.rows ?? []) {
+        const { avgTokens: _a, totalCostUsd: _c, ...clean } = r;
+        existingRows.set(clean.key, clean);
+      }
+    } catch {
+      // ignore unreadable previous snapshot
+    }
+  }
+
   const records = loadAllRuns(runsDir);
   // Deduplicate latest run per (provider, modelId, lang, condition, compilerVersion, taskId)
   const latestMap = new Map<string, RunRecord>();
@@ -70,7 +82,6 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
   }
   const deduped = [...latestMap.values()];
 
-  const allTaskIds = [...new Set(deduped.map((r) => r.taskId))].sort();
   const grouped = new Map<string, RunRecord[]>();
   for (const rec of deduped) {
     const key = `${rec.provider}:${rec.modelId}|${rec.lang}|${rec.condition}|${rec.compilerVersion}`;
@@ -79,31 +90,17 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
     grouped.set(key, arr);
   }
 
-  const rows: ModelRow[] = [];
-  const globalTraps: Record<string, number> = {};
-
+  const mergedRows = new Map<string, ModelRow>(existingRows);
   for (const [key, list] of grouped) {
     const sample = list[0];
-    const total = list.length;
-    const p1 = list.filter((r) => r.solvedAtTurn === 0).length;
-    const solved = list.filter((r) => r.passed);
-    const pn = solved.length;
-    const avgTurns =
-      pn > 0
-        ? Math.round((solved.reduce((s, r) => s + ((r.solvedAtTurn ?? 0) + 1), 0) / pn) * 100) / 100
-        : null;
-    const tokens = list.reduce((s, r) => s + r.totalTokens, 0);
-    const outTokens = list.reduce((s, r) => s + r.turns.reduce((ts, t) => ts + (t.completionTokens ?? 0), 0), 0);
-    const cost = list.reduce((s, r) => s + r.totalCostUsd, 0);
-    const latMs = list.reduce((s, r) => s + r.totalModelMs, 0);
-
-    const trapCounts: Record<string, number> = {};
-    const tasks: ModelRow["tasks"] = {};
-    const maxTurns = Math.max(...list.map((r) => r.maxTurns));
+    const prevRow = existingRows.get(key);
+    const tasks: ModelRow["tasks"] = { ...(prevRow?.tasks ?? {}) };
+    const maxTurns = Math.max(prevRow?.maxTurns ?? 1, ...list.map((r) => r.maxTurns));
     const protocol: ModelRow["protocol"] =
-      sample.provider === "t3-antigravity" || (maxTurns === 1 && tokens === 0)
+      prevRow?.protocol ??
+      (sample.provider === "t3-antigravity" || (maxTurns === 1 && list.every((r) => r.totalTokens === 0))
         ? "batched-10task-1shot"
-        : "per-task-3turn";
+        : "per-task-3turn");
 
     for (const r of list) {
       const lastTurn = r.turns[r.turns.length - 1];
@@ -111,10 +108,7 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
       for (const turn of r.turns) {
         if (turn.grade.passed) continue;
         for (const tr of turn.grade.trapCategories) {
-          if (tr === "none") continue;
-          allTurnTraps.push(tr);
-          trapCounts[tr] = (trapCounts[tr] ?? 0) + 1;
-          if (r.lang === "blood") globalTraps[tr] = (globalTraps[tr] ?? 0) + 1;
+          if (tr !== "none") allTurnTraps.push(tr);
         }
       }
       tasks[r.taskId] = {
@@ -129,13 +123,26 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
       };
     }
 
+    const taskVals = Object.values(tasks);
+    const total = taskVals.length;
+    const p1 = taskVals.filter((t) => t.solvedAtTurn === 0).length;
+    const solved = taskVals.filter((t) => t.passed);
+    const pn = solved.length;
+    const avgTurns =
+      pn > 0 ? Math.round((solved.reduce((s, t) => s + ((t.solvedAtTurn ?? 0) + 1), 0) / pn) * 100) / 100 : null;
+    const outTokens = taskVals.reduce((s, t) => s + (t.outputTokens ?? 0), 0);
+    const latMs = taskVals.reduce((s, t) => s + (t.modelMs ?? 0), 0);
+    const trapCounts: Record<string, number> = {};
+    for (const t of taskVals) {
+      for (const tr of t.allTurnTraps ?? []) trapCounts[tr] = (trapCounts[tr] ?? 0) + 1;
+    }
     const topTraps = Object.entries(trapCounts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([k, v]) => `${k} (${v})`)
       .join(", ");
 
-    rows.push({
+    mergedRows.set(key, {
       key,
       modelId: sample.modelId,
       provider: sample.provider,
@@ -151,14 +158,30 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
       passAtN: Math.round((pn / total) * 1000) / 10,
       avgTurnsToPass: avgTurns,
       avgOutputTokens: Math.round(outTokens / total),
-      avgTokens: Math.round(tokens / total),
-      totalCostUsd: Math.round(cost * 10000) / 10000,
       avgLatencySec: protocol === "batched-10task-1shot" ? null : Math.round((latMs / total / 1000) * 10) / 10,
       trapCounts,
       topTraps: topTraps || "none",
       tasks,
     });
   }
+
+  const rows = [...mergedRows.values()];
+  const globalTraps: Record<string, number> = {};
+  const allTaskIdSet = new Set<string>();
+  let totalEvaluations = 0;
+  for (const r of rows) {
+    totalEvaluations += r.total;
+    for (const id of Object.keys(r.tasks)) allTaskIdSet.add(id);
+    if (r.lang === "blood") {
+      for (const [k, v] of Object.entries(r.trapCounts)) globalTraps[k] = (globalTraps[k] ?? 0) + v;
+    }
+  }
+  const allTaskIds = [...allTaskIdSet].sort();
+
+  const tasksDir = join(rootDir, "packages", "bench", "tasks");
+  const totalTasksInSuite = existsSync(tasksDir)
+    ? readdirSync(tasksDir, { withFileTypes: true }).filter((d) => d.isDirectory() && /^T\d+/.test(d.name)).length
+    : 25;
 
   rows.sort(
     (a, b) =>
@@ -169,10 +192,10 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
 
   const payload = {
     generatedAt: new Date().toISOString(),
-    totalTasksInSuite: 25,
+    totalTasksInSuite,
     evaluatedTaskCount: allTaskIds.length,
     runsPerTask: 1,
-    totalEvaluations: deduped.length,
+    totalEvaluations,
     taskIds: allTaskIds,
     globalBloodTraps: globalTraps,
     rows,
@@ -247,18 +270,19 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
   </nav>
 
   <h1>BloodBench<span class="dot">.</span></h1>
-  <p class="sub">Coding benchmark for <strong>Blood</strong> (<code>v0.0.29</code>, launched Dec 12, 2026) vs. <strong>Rust</strong> — testing release-pinned <code>SKILL.md</code> lift, compiler-feedback self-repair (<code>Pass@3</code>), and failure trap taxonomy across <strong>25 verified tasks</strong> (<strong>15 evaluated so far</strong>: 5 Pilot + 10 Hard, 1 run per task).</p>
+  <p class="sub">Coding benchmark for <strong>Blood</strong> (<code>v0.0.29</code>, launched Dec 12, 2026) vs. <strong>Rust</strong> — testing release-pinned <code>SKILL.md</code> lift, compiler-feedback self-repair (<code>Pass@3</code>), and failure trap taxonomy across <strong>${totalTasksInSuite} verified tasks</strong> (<strong>${allTaskIds.length} evaluated</strong>, 1 run per task).</p>
 
   <div class="callout">
-    <strong>Methodological notes:</strong> (1) With pinned <code>SKILL.md</code>, frontier models saturate the current single/two-file tasks (90–100% Pass@1), so this v0.1 board primarily measures <em>SKILL.md lift</em> and <em>local-model readiness</em> rather than ranking frontier models against one another. (2) <strong>Avg Out Tok</strong> and <strong>Avg Time</strong> include vendor CLI harness / reasoning overhead — compare <em>within-model only</em> (Blood vs. Rust). (3) On <code>T06</code> &amp; <code>T23</code>, Blood uses built-in <code>@derive(std.Json)</code> while Rust uses stdlib-only parsing (no <code>serde_json</code>); excluding those two JSON tasks, median per-task Blood ÷ Rust output tokens are <strong>1.08×</strong> on GPT-6.3-Astra and <strong>1.91×</strong> on Claude Opus 5.6.
+    <strong>Methodological notes:</strong> (1) With pinned <code>SKILL.md</code>, frontier models reach 87–100% Pass@1 and 100% Pass@3 on the current 30-task suite, so this v0.2 board primarily measures <em>SKILL.md lift</em> (<strong>3/30 → 30/30 Pass@1</strong> across matched frontier pairs), <em>token/latency overhead</em>, and <em>local-model readiness</em>. (2) <strong>Avg Out Tok</strong> and <strong>Avg Time</strong> include vendor CLI harness / reasoning overhead — compare <em>within-model only</em> (Blood vs. Rust). (3) On <code>T06</code> &amp; <code>T23</code>, Blood uses built-in <code>@derive(std.Json)</code> while Rust uses stdlib-only parsing (no <code>serde_json</code>); across the <strong>28 non-JSON tasks</strong>, median per-task Blood ÷ Rust output tokens are <strong>1.10×</strong> on GPT-6.3-Astra and <strong>1.67×</strong> on Claude Opus 5.6.
   </div>
 
   <div class="kpis" id="kpis"></div>
 
   <div class="controls" id="filters">
-    <button class="btn active" data-suite="all">All Evaluated (15/25 tasks)</button>
-    <button class="btn" data-suite="hard">Hard Suite (T16–T25 · 10 tasks)</button>
-    <button class="btn" data-suite="pilot">Pilot Suite (5 tasks)</button>
+    <button class="btn active" data-suite="all">All Evaluated (${allTaskIds.length}/${totalTasksInSuite})</button>
+    <button class="btn" data-suite="frontier">Frontier Suite (T26–T30)</button>
+    <button class="btn" data-suite="hard">Hard Suite (T16–T25)</button>
+    <button class="btn" data-suite="core">Core Suite (T01–T15)</button>
     <span style="width:1px;background:var(--border);margin:0 4px"></span>
     <button class="btn active" data-filter="all">All Modes</button>
     <button class="btn" data-filter="blood">Blood Only</button>
@@ -274,8 +298,8 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
 
   <div class="card" id="batched-card" style="display:none">
     <div class="card-pad" style="padding-bottom:8px">
-      <h2>Separate Protocol: Batched Single-Shot Blind (10 Tasks in One Prompt)</h2>
-      <p class="sec-note">Evaluated via <code>grade-blind.ts</code> (all 10 Hard Suite tasks answered in a single blind prompt with no compiler feedback). Per-task latency and token counts are not directly comparable to per-task 3-turn CLI runs and are intentionally omitted.</p>
+      <h2>Separate Protocol: Batched Single-Shot Blind (5–10 Tasks per Prompt)</h2>
+      <p class="sec-note">Evaluated via <code>grade-blind.ts</code> (Hard Suite <code>T16–T25</code> as a 10-task batch and Frontier Suite <code>T26–T30</code> as a 5-task batch, single-shot blind with no compiler feedback). Per-task latency and token counts are not directly comparable to per-task 3-turn CLI runs and are intentionally omitted.</p>
     </div>
     <div id="batched-board"></div>
   </div>
@@ -317,14 +341,14 @@ function wilson95(k, n) {
   return lo + "–" + hi + "%";
 }
 
-function isHardTask(id) {
-  const n = Number((id.match(/^T(\\d+)/) || [])[1] || 0);
-  return n >= 16;
+function taskNum(id) {
+  return Number((id.match(/^T(\\d+)/) || [])[1] || 0);
 }
 
 function getSuiteTaskIds() {
-  if (activeSuite === "hard") return DATA.taskIds.filter(isHardTask);
-  if (activeSuite === "pilot") return DATA.taskIds.filter(id => !isHardTask(id));
+  if (activeSuite === "frontier") return DATA.taskIds.filter(id => taskNum(id) >= 26);
+  if (activeSuite === "hard") return DATA.taskIds.filter(id => { const n = taskNum(id); return n >= 16 && n <= 25; });
+  if (activeSuite === "core") return DATA.taskIds.filter(id => taskNum(id) <= 15);
   return DATA.taskIds;
 }
 

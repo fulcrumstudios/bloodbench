@@ -1,4 +1,5 @@
 ﻿.toolchains/
+.blood/
 runs/
 .repro-store/
 node_modules/

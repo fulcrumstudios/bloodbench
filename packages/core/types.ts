@@ -23,7 +23,12 @@ export type BenchmarkTier =
   | "T22-mini-template"
   | "T23-json-patch"
   | "T24-multifile-bugfix"
-  | "T25-ring-buffer";
+  | "T25-ring-buffer"
+  | "T26-multi-service-saga"
+  | "T27-v28-to-v29-migration"
+  | "T28-raft-log-replication"
+  | "T29-bytecode-vm"
+  | "T30-incremental-dag-engine";
 
 export type PromptCondition = "no-skill" | "with-skill";
 export type TargetLang = "blood" | "rust";
@@ -144,7 +149,7 @@ export interface ReproMatrixResult {
   mode: "check" | "test";
   versions: SandboxResult[];
   transition: {
-    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "non-monotonic";
+    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "non-monotonic" | "inconclusive";
     firstPassing?: string;
     firstFailing?: string;
     lastPassingBeforeFail?: string;

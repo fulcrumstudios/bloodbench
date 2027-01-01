@@ -1,0 +1,163 @@
+namespace task_saga
+
+layer InvHappy: Inventory {
+    fn reserve(item_id: u64, qty: u64, mut trace: Vec<str>) -> u64 fails { OutOfStock } {
+        let rid = 1000 + item_id * 10 + qty
+        trace.push("res:${rid}")
+        rid
+    }
+    fn release(res_id: u64, lifo_step: u64, mut trace: Vec<str>) {
+        trace.push("rel:${res_id}@${lifo_step}")
+    }
+}
+
+layer InvFailOn30: Inventory {
+    fn reserve(item_id: u64, qty: u64, mut trace: Vec<str>) -> u64 fails { OutOfStock } {
+        if item_id == 30 {
+            trace.push("oos:30")
+            fail OutOfStock {}
+        }
+        let rid = 1000 + item_id
+        trace.push("res:${rid}")
+        rid
+    }
+    fn release(res_id: u64, lifo_step: u64, mut trace: Vec<str>) {
+        trace.push("rel:${res_id}@${lifo_step}")
+    }
+}
+
+layer InvSimple: Inventory {
+    fn reserve(item_id: u64, qty: u64, mut trace: Vec<str>) -> u64 fails { OutOfStock } {
+        let rid = 100 + item_id
+        trace.push("res:${rid}")
+        rid
+    }
+    fn release(res_id: u64, lifo_step: u64, mut trace: Vec<str>) {
+        trace.push("rel:${res_id}@${lifo_step}")
+    }
+}
+
+layer PayHappy: Payment {
+    fn charge(account_id: u64, cents: u64, mut trace: Vec<str>) -> u64 fails { Declined } {
+        let cid = account_id * 1000 + cents
+        trace.push("chg:${cid}")
+        cid
+    }
+    fn refund(charge_id: u64, mut trace: Vec<str>) {
+        trace.push("ref:${charge_id}")
+    }
+}
+
+layer PayDecline: Payment {
+    fn charge(account_id: u64, cents: u64, mut trace: Vec<str>) -> u64 fails { Declined } {
+        trace.push("declined:${cents}")
+        fail Declined {}
+    }
+    fn refund(charge_id: u64, mut trace: Vec<str>) {
+        trace.push("ref:${charge_id}")
+    }
+}
+
+layer Pay7777: Payment {
+    fn charge(account_id: u64, cents: u64, mut trace: Vec<str>) -> u64 fails { Declined } {
+        trace.push("chg:${cents}")
+        7777
+    }
+    fn refund(charge_id: u64, mut trace: Vec<str>) {
+        trace.push("ref:${charge_id}")
+    }
+}
+
+layer ShipHappy: Shipping {
+    fn schedule(order_id: u64, first_res_id: u64, mut trace: Vec<str>) -> u64 fails { CarrierDown } {
+        let sid = order_id * 10000 + first_res_id
+        trace.push("shp:${first_res_id}")
+        sid
+    }
+}
+
+layer ShipFail: Shipping {
+    fn schedule(order_id: u64, first_res_id: u64, mut trace: Vec<str>) -> u64 fails { CarrierDown } {
+        trace.push("shp_fail:${first_res_id}")
+        fail CarrierDown {}
+    }
+}
+
+test "saga validation rejects empty or zero qty with empty trace" {
+    provide { InvHappy, PayHappy, ShipHappy } {
+        let trace: Vec<str> = []
+        let empty: Vec<LineItem> = []
+        let r1: Result<OrderReceipt, SagaError> = try place_order(1, 9, empty, 100, mut trace)
+        assert r1 == .Err(.InvalidOrder)
+
+        let zero_qty: Vec<LineItem> = [LineItem { item_id: 1, qty: 0 }]
+        let r2: Result<OrderReceipt, SagaError> = try place_order(1, 9, zero_qty, 100, mut trace)
+        assert r2 == .Err(.InvalidOrder)
+
+        let zero_price: Vec<LineItem> = [LineItem { item_id: 1, qty: 2 }]
+        let r3: Result<OrderReceipt, SagaError> = try place_order(1, 9, zero_price, 0, mut trace)
+        assert r3 == .Err(.InvalidOrder)
+        assert trace.len() == 0
+    }
+}
+
+test "saga happy path executes reserve, charge, and schedule in exact order" {
+    provide { InvHappy, PayHappy, ShipHappy } {
+        let trace: Vec<str> = []
+        let items: Vec<LineItem> = [LineItem { item_id: 5, qty: 2 }, LineItem { item_id: 8, qty: 3 }]
+        let rec = place_order(42, 7, items, 250, mut trace)?
+        assert rec.order_id == 42
+        assert rec.total_cents == 1250
+        assert rec.charge_id == 8250
+        assert rec.reservation_ids == [1052, 1083]
+        assert rec.shipment_id == 421052
+        assert trace == ["res:1052", "res:1083", "chg:8250", "shp:1052"]
+    }
+}
+
+test "saga stock failure must roll back prior reservations in strict LIFO order" {
+    provide { InvFailOn30, PayHappy, ShipHappy } {
+        let trace: Vec<str> = []
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 10, qty: 1 },
+            LineItem { item_id: 20, qty: 2 },
+            LineItem { item_id: 30, qty: 1 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(99, 1, items, 100, mut trace)
+        assert r == .Err(.StockShortage { item_id: 30 })
+        assert trace == ["res:1010", "res:1020", "oos:30", "rel:1020@0", "rel:1010@1"]
+    }
+}
+
+test "saga payment decline must roll back all 3 reservations in strict LIFO order" {
+    provide { InvSimple, PayDecline, ShipHappy } {
+        let trace: Vec<str> = []
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 1, qty: 1 },
+            LineItem { item_id: 2, qty: 2 },
+            LineItem { item_id: 3, qty: 3 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(10, 2, items, 100, mut trace)
+        assert r == .Err(.PaymentFailed)
+        assert trace == ["res:101", "res:102", "res:103", "declined:600", "rel:103@0", "rel:102@1", "rel:101@2"]
+    }
+}
+
+test "saga shipping failure must refund payment strictly BEFORE LIFO inventory release" {
+    provide { InvSimple, Pay7777, ShipFail } {
+        let trace: Vec<str> = []
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 1, qty: 1 },
+            LineItem { item_id: 2, qty: 2 },
+            LineItem { item_id: 3, qty: 3 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(10, 2, items, 100, mut trace)
+        assert r == .Err(.ShippingFailed)
+        assert trace == [
+            "res:101", "res:102", "res:103",
+            "chg:600", "shp_fail:101",
+            "ref:7777",
+            "rel:103@0", "rel:102@1", "rel:101@2",
+        ]
+    }
+}

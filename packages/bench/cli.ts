@@ -115,13 +115,14 @@ async function cmdRun(flags: Record<string, string>): Promise<void> {
     const adapter = createAdapter(modelSpec, lang);
     for (const dir of dirs) {
       const spec = loadTaskSpec(dir);
+      const effectiveCondition: PromptCondition = lang === "rust" ? "no-skill" : condition;
       const turns: TurnRecord[] = [];
-      const basePrompt = buildInitialPrompt({ spec, lang, condition, skillContent });
+      const basePrompt = buildInitialPrompt({ spec, lang, condition: effectiveCondition, skillContent });
       let prompt = basePrompt;
       let solvedAtTurn: number | null = null;
 
       for (let turn = 0; turn < maxTurns; turn++) {
-        console.log(`[${spec.id}][${lang}][${condition}] ${modelSpec} turn ${turn + 1}/${maxTurns}...`);
+        console.log(`[${spec.id}][${lang}][${effectiveCondition}] ${modelSpec} turn ${turn + 1}/${maxTurns}...`);
         const resp = await adapter.complete(prompt);
         const grade =
           lang === "blood"
@@ -163,8 +164,8 @@ async function cmdRun(flags: Record<string, string>): Promise<void> {
         tier: spec.tier,
         lang,
         compilerVersion: lang === "blood" ? tc.version : "rustc",
-        skillSha256: lang === "blood" && condition === "with-skill" ? tc.skillSha256 : undefined,
-        condition,
+        skillSha256: lang === "blood" && effectiveCondition === "with-skill" ? tc.skillSha256 : undefined,
+        condition: effectiveCondition,
         modelId: adapter.modelId,
         provider: adapter.provider,
         maxTurns,

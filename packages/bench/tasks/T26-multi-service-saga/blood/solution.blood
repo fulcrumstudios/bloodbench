@@ -1,0 +1,22 @@
+namespace task_saga
+
+@derive(Copy, Eq, Show)
+pub enum SagaError {
+    InvalidOrder,
+    StockShortage { item_id: u64 },
+    PaymentFailed,
+    ShippingFailed,
+}
+
+@derive(Eq, Show)
+pub struct OrderReceipt {
+    pub order_id: u64,
+    pub charge_id: u64,
+    pub shipment_id: u64,
+    pub total_cents: u64,
+    pub reservation_ids: Vec<u64>,
+}
+
+pub fn place_order(order_id: u64, account_id: u64, items: Vec<LineItem>, unit_price_cents: u64, mut trace: Vec<str>) -> OrderReceipt needs { Inventory, Payment, Shipping } fails { SagaError } {
+    fail .InvalidOrder
+}

@@ -201,6 +201,11 @@ function renderResult(data) {
       { tag: "strong", color: "var(--green)", text: "ALL PASS " },
       `across ${r.versions.length} version(s).`
     ]);
+  } else if (t.kind === "inconclusive") {
+    setBanner([
+      { tag: "strong", color: "var(--amber)", text: "INCONCLUSIVE (TIMEOUT): " },
+      `one or more versions hit the sandbox timeout — try selecting fewer releases.`
+    ], true);
   } else if (t.kind === "non-monotonic" || t.kind === "flaky") {
     setBanner([
       { tag: "strong", color: "var(--amber)", text: "NON-MONOTONIC: " },

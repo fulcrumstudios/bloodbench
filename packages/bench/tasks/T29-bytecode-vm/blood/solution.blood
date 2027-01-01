@@ -1,0 +1,20 @@
+namespace task_vm
+
+@derive(Copy, Eq, Show)
+pub enum VmError {
+    TruncatedInstr,
+    OutOfGas,
+    StackUnderflow,
+    StackOverflow,
+    CallDepthOverflow,
+    InvalidOpcode,
+    InvalidJump,
+    InvalidSlot,
+    DivByZero,
+    ArithOverflow,
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+pub fn exec_vm(code: [u8], max_steps: u64) -> i64 fails { VmError } {
+    fail .InvalidOpcode
+}

@@ -1,7 +1,7 @@
 {
   "id": "T15-circuit-breaker",
   "title": "Stateful Circuit Breaker (State Machine & Typed Errors)",
-  "tier": "T16-circuit-breaker",
+  "tier": "T15-circuit-breaker",
   "difficulty": "hard",
   "description": "Implement a deterministic Closed/Open/HalfOpen circuit breaker state machine with failure thresholds, cooldown recovery, and half-open probe logic.",
   "solutionFile": {

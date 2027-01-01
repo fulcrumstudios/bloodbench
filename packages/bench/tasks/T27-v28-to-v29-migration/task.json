@@ -1,0 +1,28 @@
+{
+  "id": "T27-v28-to-v29-migration",
+  "title": "Blood v0.0.29 Strict Contract & Budget Migration (Zero-Alloc Checksum + Codec)",
+  "tier": "T27-v28-to-v29-migration",
+  "difficulty": "hard",
+  "description": "Migrate a broken legacy multi-function module to Blood v0.0.29 strict rules: @budget zero-alloc scanning, @overflow(wrap) SipHash-style mixing, linear handle consumption, and typed fails contracts.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Fix and implement a strict streaming packet validator & checksum engine:\n1. `mix_checksum(bytes) -> u64`: computes a 64-bit wrapping checksum over a byte slice `[u8]` initialized to `h = 0xcbf29ce484222325u64`: for each byte `b`, set `h = (h ^ b.to_u64()) * 0x100000001b3u64` (wrapping 64-bit multiplication), then final avalanche `h = h ^ (h >> 33)`. In Blood, this function MUST carry `@budget(max_heap_allocs: 0, max_buffer_copies: 0)` and `@overflow(wrap)`.\n2. `validate_frame(frame: [u8]) -> u64 fails { FrameError }`: validates a binary frame layout `[magic: 2 bytes = 0x42, 0x4C ('B','L')][len: u16 big-endian][payload: len bytes][checksum: u64 big-endian]`.\n   - If `frame.len() < 12`, fail `FrameError::TooShort`.\n   - If `frame[0] != 0x42 || frame[1] != 0x4C`, fail `FrameError::BadMagic`.\n   - Let `plen = (frame[2] << 8) | frame[3]`. If `frame.len() != 4 + plen + 8`, fail `FrameError::LengthMismatch`.\n   - Compute `expected = mix_checksum(frame[4 .. 4 + plen])` and compare against the big-endian `u64` stored in the last 8 bytes. If unequal, fail `FrameError::BadChecksum`.\n   - Return `expected` on success.\n   - In Blood, `validate_frame` MUST also carry `@budget(max_heap_allocs: 0, max_buffer_copies: 0)`.\n3. `encode_frame(payload: [u8]) -> Vec<u8> fails { FrameError }`: if `payload.len() > 65535`, fail `FrameError::PayloadTooLarge`; otherwise emit `[0x42, 0x4C, len_hi, len_lo, ...payload, ...big_endian_u64(mix_checksum(payload))]`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_migrate`.\nStart from and fix this broken legacy pseudocode (do NOT keep Rust syntax, missing `@overflow(wrap)`, missing `@budget`, or heap allocations in `mix_checksum`/`validate_frame`):\n```blood\n// BROKEN LEGACY DRAFT:\n// fn mix_checksum(bytes: &[u8]) -> u64 { let mut h = 0xcbf29ce484222325; for b in bytes { h = (h ^ b) * 0x100000001b3; } h ^ (h >> 33) }\n// fn validate_frame(frame: &[u8]) -> Result<u64, FrameError> { ... }\n```\nDefine in `solution.blood`:\n```blood\n@derive(Copy, Eq, Show)\npub enum FrameError { TooShort, BadMagic, LengthMismatch, BadChecksum, PayloadTooLarge }\n\n@budget(max_heap_allocs: 0, max_buffer_copies: 0)\n@overflow(wrap)\npub fn mix_checksum(bytes: [u8]) -> u64\n\n@budget(max_heap_allocs: 0, max_buffer_copies: 0)\npub fn validate_frame(frame: [u8]) -> u64 fails { FrameError }\n\npub fn encode_frame(payload: [u8]) -> Vec<u8> fails { FrameError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum FrameError { TooShort, BadMagic, LengthMismatch, BadChecksum, PayloadTooLarge }\npub fn mix_checksum(bytes: &[u8]) -> u64\npub fn validate_frame(frame: &[u8]) -> Result<u64, FrameError>\npub fn encode_frame(payload: &[u8]) -> Result<Vec<u8>, FrameError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:32",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "],
+    "requiredPatterns": [
+      "@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)[\\s\\S]{0,60}\\bfn\\s+mix_checksum\\b",
+      "@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)[\\s\\S]{0,60}\\bfn\\s+validate_frame\\b",
+      "@overflow\\(wrap\\)"
+    ]
+  },
+  "tags": ["migration", "budget", "overflow", "binary-codec", "property-tape"]
+}

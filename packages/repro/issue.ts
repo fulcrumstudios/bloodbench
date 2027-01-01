@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReproMatrixResult } from "../core/types.ts";
 
@@ -27,6 +27,8 @@ export function formatGitHubIssueMarkdown(result: ReproMatrixResult, permalinkUr
     headline = `**Reproduces across all tested versions** (\`${result.versions[0]?.version}\`.. \`${result.versions[result.versions.length - 1]?.version}\`).`;
   } else if (t.kind === "all-pass") {
     headline = `**Passes across all tested versions.**`;
+  } else if (t.kind === "inconclusive") {
+    headline = `**Inconclusive (sandbox timeout on one or more versions)** — try selecting fewer releases.`;
   } else {
     headline = `**Non-monotonic results across versions.**`;
   }
@@ -64,12 +66,51 @@ export function formatGitHubIssueMarkdown(result: ReproMatrixResult, permalinkUr
     .join("\n");
 }
 
+const MAX_STORED_PERMALINKS = 1_000;
+
 export function savePermalink(rootDir: string, result: ReproMatrixResult): string {
   const dir = join(rootDir, ".repro-store");
   mkdirSync(dir, { recursive: true });
   const filePath = join(dir, `${result.id}.json`);
+  const hasTimeout = result.versions.some((v) => v.stage === "timeout");
+
+  // Never overwrite an existing clean permalink with a timed-out rerun
+  if (hasTimeout && existsSync(filePath)) {
+    try {
+      const prev = JSON.parse(readFileSync(filePath, "utf8")) as ReproMatrixResult;
+      if (!prev.versions.some((v) => v.stage === "timeout")) {
+        return result.id;
+      }
+    } catch {
+      // proceed to overwrite malformed file
+    }
+  }
+
   writeFileSync(filePath, JSON.stringify(result, null, 2), "utf8");
+  pruneJsonDir(dir, MAX_STORED_PERMALINKS);
   return result.id;
+}
+
+function pruneJsonDir(dir: string, maxFiles: number): void {
+  try {
+    const files = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => {
+        const p = join(dir, f);
+        return { p, mtimeMs: statSync(p).mtimeMs };
+      });
+    if (files.length <= maxFiles) return;
+    files.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    for (const old of files.slice(0, files.length - maxFiles)) {
+      try {
+        unlinkSync(old.p);
+      } catch {
+        // ignore
+      }
+    }
+  } catch {
+    // ignore
+  }
 }
 
 export function loadPermalink(rootDir: string, id: string): ReproMatrixResult | null {

@@ -1,0 +1,72 @@
+namespace task_migrate
+
+@derive(Copy, Eq, Show)
+pub enum FrameError {
+    TooShort,
+    BadMagic,
+    LengthMismatch,
+    BadChecksum,
+    PayloadTooLarge,
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+@overflow(wrap)
+pub fn mix_checksum(bytes: [u8]) -> u64 {
+    let h = 0xcbf29ce484222325u64
+    for i in 0..bytes.len() {
+        h = (h ^ bytes[i].to_u64()) * 0x100000001b3u64
+    }
+    h ^ (h >> 33)
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+pub fn validate_frame(frame: [u8]) -> u64 fails { FrameError } {
+    if frame.len() < 12 {
+        fail .TooShort
+    }
+    if frame[0] != 0x42u8 || frame[1] != 0x4cu8 {
+        fail .BadMagic
+    }
+    let plen = (frame[2].to_u64() << 8) | frame[3].to_u64()
+    if frame.len() != 4 + plen + 8 {
+        fail .LengthMismatch
+    }
+    let expected = mix_checksum(frame[4..4 + plen])
+    let off = 4 + plen
+    let actual = (frame[off].to_u64() << 56)
+        | (frame[off + 1].to_u64() << 48)
+        | (frame[off + 2].to_u64() << 40)
+        | (frame[off + 3].to_u64() << 32)
+        | (frame[off + 4].to_u64() << 24)
+        | (frame[off + 5].to_u64() << 16)
+        | (frame[off + 6].to_u64() << 8)
+        | frame[off + 7].to_u64()
+    if actual != expected {
+        fail .BadChecksum
+    }
+    expected
+}
+
+pub fn encode_frame(payload: [u8]) -> Vec<u8> fails { FrameError } {
+    if payload.len() > 65535 {
+        fail .PayloadTooLarge
+    }
+    let sum = mix_checksum(payload)
+    let out: Vec<u8> = []
+    out.push(0x42u8)
+    out.push(0x4cu8)
+    out.push(((payload.len() >> 8) & 0xff).to_u8())
+    out.push((payload.len() & 0xff).to_u8())
+    for i in 0..payload.len() {
+        out.push(payload[i])
+    }
+    out.push(((sum >> 56) & 0xff).to_u8())
+    out.push(((sum >> 48) & 0xff).to_u8())
+    out.push(((sum >> 40) & 0xff).to_u8())
+    out.push(((sum >> 32) & 0xff).to_u8())
+    out.push(((sum >> 24) & 0xff).to_u8())
+    out.push(((sum >> 16) & 0xff).to_u8())
+    out.push(((sum >> 8) & 0xff).to_u8())
+    out.push((sum & 0xff).to_u8())
+    out
+}

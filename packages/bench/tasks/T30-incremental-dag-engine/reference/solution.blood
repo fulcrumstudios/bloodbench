@@ -1,0 +1,162 @@
+namespace task_dag
+
+@derive(Copy, Eq, Show)
+pub enum Op {
+    Sum,
+    WeightedSum,
+    Max,
+    Xor,
+}
+
+@derive(Copy, Eq, Show)
+pub enum DagError {
+    InvalidNode,
+    NotAnInput,
+    CycleDetected,
+}
+
+@derive(Copy, Eq, Show)
+pub struct EngineStats {
+    pub recomputes: u64,
+    pub cache_hits: u64,
+}
+
+priv struct Node {
+    is_input: bool,
+    op: Op,
+    deps: Vec<u64>,
+    value: i64,
+    dirty: bool,
+}
+
+pub struct Engine {
+    nodes: Vec<Node>,
+    recomputes: u64,
+    cache_hits: u64,
+}
+
+pub fn new_engine() -> Engine {
+    Engine { nodes: [], recomputes: 0, cache_hits: 0 }
+}
+
+pub fn add_input(mut eng: Engine, initial: i64) -> u64 {
+    let id = eng.nodes.len()
+    eng.nodes.push(Node { is_input: true, op: .Sum, deps: [], value: initial, dirty: false })
+    id
+}
+
+pub fn add_derived(mut eng: Engine, op: Op, deps: Vec<u64>) -> u64 {
+    let id = eng.nodes.len()
+    eng.nodes.push(Node { is_input: false, op: op, deps: deps.clone(), value: 0, dirty: true })
+    id
+}
+
+priv fn mark_dependents_dirty(mut eng: Engine, root: u64) {
+    let n = eng.nodes.len()
+    let queue: Vec<u64> = [root]
+    let visited: Vec<bool> = []
+    for _ in 0..n {
+        visited.push(false)
+    }
+    visited[root] = true
+    let head = 0u64
+    while head < queue.len() {
+        let cur = queue[head]
+        head = head + 1
+        for i in 0..n {
+            if visited[i] || eng.nodes[i].is_input {
+                continue
+            }
+            let depends = false
+            for j in 0..eng.nodes[i].deps.len() {
+                if eng.nodes[i].deps[j] == cur {
+                    depends = true
+                    break
+                }
+            }
+            if depends {
+                visited[i] = true
+                eng.nodes[i].dirty = true
+                queue.push(i)
+            }
+        }
+    }
+}
+
+pub fn set_input(mut eng: Engine, id: u64, value: i64) fails { DagError } {
+    if id >= eng.nodes.len() {
+        fail .InvalidNode
+    }
+    if !eng.nodes[id].is_input {
+        fail .NotAnInput
+    }
+    if eng.nodes[id].value == value {
+        return
+    }
+    eng.nodes[id].value = value
+    mark_dependents_dirty(mut eng, id)
+}
+
+priv fn eval_inner(mut eng: Engine, id: u64, mut visiting: Vec<bool>) -> i64 fails { DagError } {
+    if id >= eng.nodes.len() {
+        fail .InvalidNode
+    }
+    if eng.nodes[id].is_input {
+        return eng.nodes[id].value
+    }
+    if !eng.nodes[id].dirty {
+        eng.cache_hits = eng.cache_hits + 1
+        return eng.nodes[id].value
+    }
+    if visiting[id] {
+        fail .CycleDetected
+    }
+    visiting[id] = true
+
+    let dep_count = eng.nodes[id].deps.len()
+    let vals: Vec<i64> = []
+    for k in 0..dep_count {
+        let dep_id = eng.nodes[id].deps[k]
+        let v = eval_inner(mut eng, dep_id, mut visiting)?
+        vals.push(v)
+    }
+
+    visiting[id] = false
+
+    let out = 0i64
+    let op = eng.nodes[id].op
+    if vals.len() > 0 {
+        if op is .Sum {
+            for k in 0..vals.len() { out = out + vals[k] }
+        } else if op is .WeightedSum {
+            for k in 0..vals.len() { out = out + (k.to_i64() + 1) * vals[k] }
+        } else if op is .Max {
+            out = vals[0]
+            for k in 1..vals.len() {
+                if vals[k] > out { out = vals[k] }
+            }
+        } else {
+            for k in 0..vals.len() { out = out ^ vals[k] }
+        }
+    }
+
+    eng.nodes[id].value = out
+    eng.nodes[id].dirty = false
+    eng.recomputes = eng.recomputes + 1
+    out
+}
+
+pub fn eval(mut eng: Engine, id: u64) -> i64 fails { DagError } {
+    if id >= eng.nodes.len() {
+        fail .InvalidNode
+    }
+    let visiting: Vec<bool> = []
+    for _ in 0..eng.nodes.len() {
+        visiting.push(false)
+    }
+    eval_inner(mut eng, id, mut visiting)?
+}
+
+pub fn stats(eng: Engine) -> EngineStats {
+    EngineStats { recomputes: eng.recomputes, cache_hits: eng.cache_hits }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "T29-bytecode-vm",
+  "title": "Zero-Alloc Stack Bytecode VM (@budget + Call Frames + Typed Faults)",
+  "tier": "T29-bytecode-vm",
+  "difficulty": "hard",
+  "description": "Implement a deterministic zero-allocation stack bytecode VM with 8 local slots, call/ret frames, gas metering, and typed error handling, fuzz-tested across 64 seeds.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement `exec_vm(code: [u8], max_steps: u64) -> i64 fails { VmError }` executing a compact stack bytecode with **zero heap allocations** (in Blood, enforced by `@budget(max_heap_allocs: 0, max_buffer_copies: 0)`):\n- Fixed state: operand stack of capacity **32** `i64`s (`sp` starts at 0), **8** local slots `locals[0..8]` initialized to `0`, call return-address stack of capacity **8** `u64`s (`csp` starts at 0), `ip = 0`, `steps = 0`.\n- Fetch/execute loop:\n  - If `ip >= code.len()`, fail `VmError::TruncatedInstr`.\n  - If `steps >= max_steps`, fail `VmError::OutOfGas`. Increment `steps`.\n  - Read `op = code[ip]`, advance `ip += 1`. For opcodes taking a 1-byte immediate (`0x01`, `0x08`, `0x09`, `0x0A`, `0x0B`), if `ip >= code.len()`, fail `VmError::TruncatedInstr`; read `imm = code[ip]`, advance `ip += 1`.\n- Opcodes:\n  - `0x01` (`PUSH_I8 imm`): sign-extend `imm` as signed 8-bit (`imm >= 128 ? imm - 256 : imm`) to `i64` and push (fail `StackOverflow` if `sp == 32`).\n  - `0x02` (`ADD`), `0x03` (`SUB`), `0x04` (`MUL`): pop `b` then `a` (fail `StackUnderflow` if `sp < 2`), push checked result (fail `ArithOverflow` if `i64` overflows!). Note order: `a - b`.\n  - `0x05` (`DIV`): pop `b` then `a`; fail `DivByZero` if `b == 0`; fail `ArithOverflow` if `a == -9223372036854775808 && b == -1`; else push `a / b` (truncating toward zero).\n  - `0x06` (`DUP`): duplicate top of stack (`StackUnderflow` if empty, `StackOverflow` if `sp == 32`).\n  - `0x07` (`SWAP`): swap top two stack values (`StackUnderflow` if `sp < 2`).\n  - `0x08` (`LOAD slot`): if `slot >= 8`, fail `InvalidSlot`; push `locals[slot]` (`StackOverflow` if full).\n  - `0x09` (`STORE slot`): if `slot >= 8`, fail `InvalidSlot`; pop value into `locals[slot]` (`StackUnderflow` if empty).\n  - `0x0A` (`JZ target`): pop `cond` (`StackUnderflow` if empty); if `cond == 0`, jump `ip = target` (if `target >= code.len()`, fail `InvalidJump`).\n  - `0x0B` (`CALL target`): if `target >= code.len()`, fail `InvalidJump`; if `csp == 8`, fail `CallDepthOverflow`; push current `ip` (return address) onto call stack and set `ip = target`.\n  - `0x0C` (`RET`): if `csp == 0`, fail `StackUnderflow`; pop return address into `ip`.\n  - `0xFF` (`HALT`): if `sp == 0`, fail `StackUnderflow`; return top of stack.\n  - Any other opcode: fail `InvalidOpcode`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_vm`.\nDefine in `solution.blood`:\n```blood\n@derive(Copy, Eq, Show)\npub enum VmError {\n    TruncatedInstr,\n    OutOfGas,\n    StackUnderflow,\n    StackOverflow,\n    CallDepthOverflow,\n    InvalidOpcode,\n    InvalidJump,\n    InvalidSlot,\n    DivByZero,\n    ArithOverflow,\n}\n\n@budget(max_heap_allocs: 0, max_buffer_copies: 0)\npub fn exec_vm(code: [u8], max_steps: u64) -> i64 fails { VmError }\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum VmError {\n    TruncatedInstr, OutOfGas, StackUnderflow, StackOverflow, CallDepthOverflow,\n    InvalidOpcode, InvalidJump, InvalidSlot, DivByZero, ArithOverflow,\n}\npub fn exec_vm(code: &[u8], max_steps: u64) -> Result<i64, VmError>\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:64",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "],
+    "requiredPatterns": ["@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)"]
+  },
+  "tags": ["vm", "bytecode", "budget", "zero-alloc", "property-tape"]
+}

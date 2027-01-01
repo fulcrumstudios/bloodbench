@@ -8,7 +8,7 @@ import { listCachedToolchains } from "../core/toolchain.ts";
 import type { SandboxResult } from "../core/types.ts";
 import { analyzeTransition, runVersionMatrix } from "./bisect.ts";
 import { VerdictCache } from "./cache.ts";
-import { formatGitHubIssueMarkdown } from "./issue.ts";
+import { formatGitHubIssueMarkdown, loadPermalink, savePermalink } from "./issue.ts";
 import { shrinkRepro } from "./reducer.ts";
 import { createReproServer } from "./server.ts";
 
@@ -119,11 +119,35 @@ test("analyzeTransition classifies pass/fail/pass sequences as non-monotonic and
   const tr = analyzeTransition([mk("v0.0.27", true), mk("v0.0.28", false), mk("v0.0.29", true)], "namespace x", new Map());
   assert.equal(tr.kind, "non-monotonic");
 
+  // Timeouts must be classified as inconclusive (never as a regression!)
+  const timeoutTr = analyzeTransition([mk("v0.0.28", true), mk("v0.0.29", false, "timeout")], "namespace x", new Map());
+  assert.equal(timeoutTr.kind, "inconclusive");
+
   const tmp = mkdtempSync(join(tmpdir(), "repro-cache-test-"));
   try {
     const cache = new VerdictCache(tmp);
     cache.set("v0.0.29", "check", "namespace t", mk("v0.0.29", false, "timeout"));
     assert.equal(cache.get("v0.0.29", "check", "namespace t"), null, "timeout verdicts must not be cached");
+
+    // Clean saved permalinks must not be overwritten by a timed-out rerun
+    const cleanRes = {
+      id: "abcdef1234",
+      createdAt: new Date().toISOString(),
+      code: "namespace t\n",
+      packageName: "t",
+      mode: "check" as const,
+      versions: [mk("v0.0.28", true), mk("v0.0.29", false, "check")],
+      transition: { kind: "regression" as const, apiDiffMatches: [] },
+    };
+    savePermalink(tmp, cleanRes);
+    const timedOutRes = {
+      ...cleanRes,
+      versions: [mk("v0.0.28", true), mk("v0.0.29", false, "timeout")],
+      transition: { kind: "inconclusive" as const, apiDiffMatches: [] },
+    };
+    savePermalink(tmp, timedOutRes);
+    const loaded = loadPermalink(tmp, "abcdef1234");
+    assert.equal(loaded?.versions[1].stage, "check", "clean permalink must survive timed-out rerun");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

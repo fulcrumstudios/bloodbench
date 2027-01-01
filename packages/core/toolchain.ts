@@ -23,6 +23,7 @@ export const KNOWN_WINDOWS_RELEASES = [
   "v0.0.27",
   "v0.0.28",
   "v0.0.29",
+  "v0.0.30",
 ] as const;
 
 export const KNOWN_UNIX_RELEASES = ["v0.0.19", "v0.0.20", ...KNOWN_WINDOWS_RELEASES] as const;

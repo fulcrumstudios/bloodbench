@@ -18,7 +18,7 @@
 > **1. Blood Repro (https://blood-repro.fly.dev/)**
 > Blood has shipped 10 releases in ~9 days (`v0.0.21` through `v0.0.30`), and upstream `needs-repro` / `needs-retest` issues auto-close after 7 days. Blood Repro lets you paste a snippet, run `blood check` / `blood test` across all 10 pre-baked releases at once, bisect the exact version boundary (`regression`, `fixed`, `non-monotonic`, or `inconclusive` on timeout), automatically cross-check matching lines in the release's official `api-diff.txt`, delta-shrink (`ddmin`) failing code, and copy a formatted GitHub issue with a persisted permalink.
 > - Example live breaking API change (`v0.0.28 -> v0.0.29` `std.os.from_raw` effect change, still failing on `v0.0.30`): https://blood-repro.fly.dev/r/075ac7cd5a
-> - Hardened for public traffic: BIR VM refuses host effects (`std.sys.Fs`, sockets, env), unprivileged container (`uid 10001`), async non-blocking sandbox with process-group kill & 60s request deadline, persistent Fly volume for permalinks, and `Fly-Client-IP` rate limiting.
+> - Hardened for public traffic: BIR VM refuses host effects (`std.sys.Fs`, sockets, env), unprivileged container (`uid 10001`), async non-blocking sandbox with process-group kill & bounded deadlines, persistent Fly volume for permalinks, and `Fly-Client-IP` rate limiting.
 >
 > **2. BloodBench (https://fulcrumstudios.github.io/bloodbench/)**
 > Since Blood postdates current LLM training cutoffs, it is a clean testbed for how well models learn a new systems language from in-context docs (`SKILL.md`) vs. zero-shot compiler feedback, paired against Rust baselines (v0.2 benchmark pinned to `Blood v0.0.29`).

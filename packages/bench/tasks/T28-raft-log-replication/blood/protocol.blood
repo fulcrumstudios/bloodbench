@@ -1,0 +1,30 @@
+namespace task_raft
+
+@derive(Copy, Eq, Show)
+pub struct LogEntry {
+    pub term: u64,
+    pub cmd: u64,
+}
+
+@derive(Eq, Show)
+pub struct AppendReq {
+    pub term: u64,
+    pub prev_log_index: u64,
+    pub prev_log_term: u64,
+    pub entries: Vec<LogEntry>,
+    pub leader_commit: u64,
+}
+
+@derive(Copy, Eq, Show)
+pub struct AppendResp {
+    pub term: u64,
+    pub success: bool,
+    pub match_index: u64,
+}
+
+@derive(Eq, Show)
+pub struct RaftNode {
+    pub current_term: u64,
+    pub commit_index: u64,
+    pub log: Vec<LogEntry>,
+}

@@ -1,0 +1,23 @@
+name: Blood scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashgraph-online/blood-scanner@4ef884352d093a91af9dd5e30bb9eb76b12e6754 # action-v0.20.0
+        with:
+          plugin_dir: .
+          min_score: 0
+          fail_on_severity: high

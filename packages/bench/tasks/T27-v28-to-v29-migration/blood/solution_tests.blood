@@ -1,0 +1,53 @@
+namespace task_migrate
+
+test "encode and validate empty and non-empty frames" {
+    let empty: Vec<u8> = []
+    let f0 = encode_frame(empty)?
+    assert f0.len() == 12
+    assert f0[0] == 0x42u8 && f0[1] == 0x4cu8
+    let c0 = validate_frame(f0)?
+    assert c0 == mix_checksum(empty)
+
+    let msg: Vec<u8> = [0x68u8, 0x69u8, 0x21u8]
+    let f1 = encode_frame(msg)?
+    assert f1.len() == 15
+    assert validate_frame(f1)? == mix_checksum(msg)
+}
+
+test "validate catches all error classes" {
+    let short: Vec<u8> = [0x42u8, 0x4cu8, 0u8]
+    let r1: Result<u64, FrameError> = try validate_frame(short)
+    assert r1 == .Err(.TooShort)
+
+    let msg: Vec<u8> = [1u8, 2u8, 3u8]
+    let bad_magic = encode_frame(msg)?
+    bad_magic[0] = 0x00u8
+    let r2: Result<u64, FrameError> = try validate_frame(bad_magic)
+    assert r2 == .Err(.BadMagic)
+
+    let bad_len = encode_frame(msg)?
+    bad_len.push(0u8)
+    let r3: Result<u64, FrameError> = try validate_frame(bad_len)
+    assert r3 == .Err(.LengthMismatch)
+
+    let bad_chk = encode_frame(msg)?
+    bad_chk[5] = bad_chk[5] ^ 0xffu8
+    let r4: Result<u64, FrameError> = try validate_frame(bad_chk)
+    assert r4 == .Err(.BadChecksum)
+}
+
+test "property: encode round-trips and single-bit flip breaks checksum" (seed: u64, mut random: std.Tape) {
+    let n = random.pick(48)
+    let payload: Vec<u8> = []
+    for _ in 0..n {
+        payload.push(random.pick(256).to_u8())
+    }
+    let frame = encode_frame(payload)?
+    let chk = validate_frame(frame)?
+    assert chk == mix_checksum(payload)
+
+    let flip_idx = 4 + random.pick(frame.len() - 4)
+    frame[flip_idx] = frame[flip_idx] ^ 0x01u8
+    let res: Result<u64, FrameError> = try validate_frame(frame)
+    assert res == .Err(.BadChecksum)
+}

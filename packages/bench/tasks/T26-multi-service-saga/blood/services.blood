@@ -1,0 +1,30 @@
+namespace task_saga
+
+@derive(Copy, Eq, Show)
+pub struct LineItem {
+    pub item_id: u64,
+    pub qty: u64,
+}
+
+@derive(Copy, Eq, Show)
+pub struct OutOfStock {}
+
+@derive(Copy, Eq, Show)
+pub struct Declined {}
+
+@derive(Copy, Eq, Show)
+pub struct CarrierDown {}
+
+pub service Inventory {
+    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock }
+    fn release(res_id: u64, lifo_step: u64)
+}
+
+pub service Payment {
+    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined }
+    fn refund(charge_id: u64)
+}
+
+pub service Shipping {
+    fn schedule(order_id: u64, first_res_id: u64) -> u64 fails { CarrierDown }
+}

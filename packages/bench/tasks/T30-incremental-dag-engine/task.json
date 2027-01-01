@@ -1,0 +1,23 @@
+{
+  "id": "T30-incremental-dag-engine",
+  "title": "Incremental Dependency DAG Engine (Memoization, Transitive Dirtying & Cycles)",
+  "tier": "T30-incremental-dag-engine",
+  "difficulty": "hard",
+  "description": "Implement a Salsa/Blood-style incremental dependency graph engine with transitive dirty invalidation, cycle detection, exact recompute/cache-hit accounting, and 64-seed differential oracle testing.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement an incremental computation engine (`Engine`) over nodes `0..n-1`:\n- `Op`: `Sum` (sum of dependency values, 0 if empty), `WeightedSum` (`sum_{k=0..m-1} (k + 1) * dep_val[k]`, 0 if empty), `Max` (max of dependency values, 0 if empty), `Xor` (bitwise XOR of dependency values, 0 if empty).\n- `DagError`: `InvalidNode`, `NotAnInput`, `CycleDetected`.\n- `new_engine() -> Engine`: empty engine (`recomputes = 0`, `cache_hits = 0`).\n- `add_input(mut eng, initial: i64) -> u64`: appends an input node with value `initial`, returning its 0-based `id`.\n- `add_derived(mut eng, op: Op, deps: Vec<u64>) -> u64`: appends a derived node (initially dirty) referencing `deps` (note: deps may reference any valid or later-added node ID; invalid IDs or cycles are detected during `eval`).\n- `set_input(mut eng, id: u64, value: i64) fails { DagError }`:\n  - Fail `InvalidNode` if `id >= node_count`; fail `NotAnInput` if node `id` is derived.\n  - If `value == current_value`, do NOTHING (do not dirty dependents!).\n  - Otherwise update value and mark all **transitive dependents** of `id` dirty.\n- `eval(mut eng, id: u64) -> i64 fails { DagError }`:\n  - Fail `InvalidNode` if `id >= node_count`.\n  - Input node: return its value immediately (do NOT increment `recomputes` or `cache_hits`).\n  - Derived node that is **clean (cached)**: increment `cache_hits` by 1 and return cached value without traversing deps!\n  - Derived node that is **dirty**: detect cycles (`CycleDetected`) across the active recursion stack (including self-loops and multi-node cycles); recursively `eval` each dep in order (checking `InvalidNode`); apply `op`; cache result, mark clean, increment `recomputes` by 1, and return it.\n- `stats(eng) -> EngineStats { recomputes: u64, cache_hits: u64 }`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_dag`.\nDefine in `solution.blood`:\n```blood\n@derive(Copy, Eq, Show) pub enum Op { Sum, WeightedSum, Max, Xor }\n@derive(Copy, Eq, Show) pub enum DagError { InvalidNode, NotAnInput, CycleDetected }\n@derive(Copy, Eq, Show) pub struct EngineStats { pub recomputes: u64, pub cache_hits: u64 }\npub struct Engine { ... }\npub fn new_engine() -> Engine\npub fn add_input(mut eng: Engine, initial: i64) -> u64\npub fn add_derived(mut eng: Engine, op: Op, deps: Vec<u64>) -> u64\npub fn set_input(mut eng: Engine, id: u64, value: i64) fails { DagError }\npub fn eval(mut eng: Engine, id: u64) -> i64 fails { DagError }\npub fn stats(eng: Engine) -> EngineStats\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum Op { Sum, WeightedSum, Max, Xor }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum DagError { InvalidNode, NotAnInput, CycleDetected }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct EngineStats { pub recomputes: u64, pub cache_hits: u64 }\npub struct Engine { ... }\npub fn new_engine() -> Engine\npub fn add_input(eng: &mut Engine, initial: i64) -> u64\npub fn add_derived(eng: &mut Engine, op: Op, deps: Vec<u64>) -> u64\npub fn set_input(eng: &mut Engine, id: u64, value: i64) -> Result<(), DagError>\npub fn eval(eng: &mut Engine, id: u64) -> Result<i64, DagError>\npub fn stats(eng: &Engine) -> EngineStats\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:64",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["incremental", "dag", "memoization", "salsa", "cycles", "property-tape"]
+}

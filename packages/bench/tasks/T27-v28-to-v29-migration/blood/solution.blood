@@ -1,0 +1,25 @@
+namespace task_migrate
+
+@derive(Copy, Eq, Show)
+pub enum FrameError {
+    TooShort,
+    BadMagic,
+    LengthMismatch,
+    BadChecksum,
+    PayloadTooLarge,
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+@overflow(wrap)
+pub fn mix_checksum(bytes: [u8]) -> u64 {
+    0u64
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+pub fn validate_frame(frame: [u8]) -> u64 fails { FrameError } {
+    fail .TooShort
+}
+
+pub fn encode_frame(payload: [u8]) -> Vec<u8> fails { FrameError } {
+    fail .PayloadTooLarge
+}

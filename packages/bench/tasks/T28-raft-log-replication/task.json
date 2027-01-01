@@ -1,0 +1,23 @@
+{
+  "id": "T28-raft-log-replication",
+  "title": "Raft AppendEntries Log Replication (Multi-File Figure 2 & 64-Seed Safety)",
+  "tier": "T28-raft-log-replication",
+  "difficulty": "hard",
+  "description": "Implement Raft Figure 2 AppendEntries log consistency, non-truncating idempotent suffix handling, conflicting entry truncation, and commit_index advancement across a multi-file package.",
+  "solutionFile": {
+    "blood": "solution.blood",
+    "rust": "src/lib.rs"
+  },
+  "prompt": {
+    "sharedSpec": "Implement a Raft follower's `handle_append_entries` state transition using 1-based Raft log indices (index `0` is a virtual sentinel with term `0`, so `log[i - 1]` holds Raft index `i`):\n- `new_node() -> RaftNode`: creates `{ current_term: 0, commit_index: 0, log: [] }`.\n- `handle_append_entries(mut node, req) -> AppendResp` following Raft Figure 2 strictly:\n  1. If `req.term < node.current_term`, reject immediately without mutating `node`: return `AppendResp { term: node.current_term, success: false, match_index: 0 }`.\n  2. If `req.term > node.current_term`, set `node.current_term = req.term`.\n  3. Log consistency check at `req.prev_log_index`:\n     - If `req.prev_log_index > node.log.len()`, reject (`success: false`, `match_index: 0`, do NOT modify `node.log` or `commit_index`).\n     - If `req.prev_log_index > 0` and `node.log[req.prev_log_index - 1].term != req.prev_log_term`, reject (`success: false`, `match_index: 0`, do NOT truncate).\n  4. Walk incoming `req.entries` with offset `k = 0..req.entries.len()` corresponding to 1-based `idx = req.prev_log_index + 1 + k`:\n     - If `idx <= node.log.len()`:\n       - If `node.log[idx - 1].term != req.entries[k].term`: **conflict!** Truncate `node.log` down to length `idx - 1`, then push `req.entries[k]` and all remaining incoming entries.\n       - If `node.log[idx - 1].term == req.entries[k].term`: **matching entry!** Keep it and DO NOT truncate any entries after `idx` (stale shorter AppendEntries must never erase already-replicated suffix!).\n     - Else (`idx > node.log.len()`): push `req.entries[k]`.\n  5. Let `last_new_index = req.prev_log_index + req.entries.len()`. If `req.leader_commit > node.commit_index`, update `node.commit_index = min(req.leader_commit, last_new_index)` (NOTE: capped at `last_new_index`, NOT `node.log.len()`, and `commit_index` must NEVER decrease!).\n  6. Return `AppendResp { term: node.current_term, success: true, match_index: last_new_index }`.",
+    "bloodSignatureHint": "Namespace must be `namespace task_raft`.\nSibling file `protocol.blood` ALREADY defines (do NOT redefine):\n```blood\n@derive(Copy, Eq, Show) pub struct LogEntry { pub term: u64, pub cmd: u64 }\n@derive(Eq, Show) pub struct AppendReq { pub term: u64, pub prev_log_index: u64, pub prev_log_term: u64, pub entries: Vec<LogEntry>, pub leader_commit: u64 }\n@derive(Copy, Eq, Show) pub struct AppendResp { pub term: u64, pub success: bool, pub match_index: u64 }\n@derive(Eq, Show) pub struct RaftNode { pub current_term: u64, pub commit_index: u64, pub log: Vec<LogEntry> }\n```\nDefine in `solution.blood`:\n```blood\npub fn new_node() -> RaftNode\npub fn handle_append_entries(mut node: RaftNode, req: AppendReq) -> AppendResp\n```",
+    "rustSignatureHint": "Define in `src/lib.rs`:\n```rust\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct LogEntry { pub term: u64, pub cmd: u64 }\n#[derive(Debug, Clone, PartialEq, Eq)] pub struct AppendReq { pub term: u64, pub prev_log_index: u64, pub prev_log_term: u64, pub entries: Vec<LogEntry>, pub leader_commit: u64 }\n#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct AppendResp { pub term: u64, pub success: bool, pub match_index: u64 }\n#[derive(Debug, Clone, PartialEq, Eq)] pub struct RaftNode { pub current_term: u64, pub commit_index: u64, pub log: Vec<LogEntry> }\npub fn new_node() -> RaftNode\npub fn handle_append_entries(node: &mut RaftNode, req: AppendReq) -> AppendResp\n```"
+  },
+  "bloodChecks": {
+    "engine": "vm",
+    "seeds": "0:64",
+    "maxTurns": 3,
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+  },
+  "tags": ["raft", "consensus", "multi-file", "state-machine", "property-tape"]
+}

@@ -1,0 +1,9 @@
+namespace task_raft
+
+pub fn new_node() -> RaftNode {
+    RaftNode { current_term: 0, commit_index: 0, log: [] }
+}
+
+pub fn handle_append_entries(mut node: RaftNode, req: AppendReq) -> AppendResp {
+    AppendResp { term: 0, success: false, match_index: 0 }
+}

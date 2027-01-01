@@ -1,0 +1,33 @@
+namespace task_dag
+
+@derive(Copy, Eq, Show)
+pub enum Op {
+    Sum,
+    WeightedSum,
+    Max,
+    Xor,
+}
+
+@derive(Copy, Eq, Show)
+pub enum DagError {
+    InvalidNode,
+    NotAnInput,
+    CycleDetected,
+}
+
+@derive(Copy, Eq, Show)
+pub struct EngineStats {
+    pub recomputes: u64,
+    pub cache_hits: u64,
+}
+
+pub struct Engine {
+    pub dummy: u64,
+}
+
+pub fn new_engine() -> Engine { Engine { dummy: 0 } }
+pub fn add_input(mut eng: Engine, initial: i64) -> u64 { 0 }
+pub fn add_derived(mut eng: Engine, op: Op, deps: Vec<u64>) -> u64 { 0 }
+pub fn set_input(mut eng: Engine, id: u64, value: i64) fails { DagError } { fail .InvalidNode }
+pub fn eval(mut eng: Engine, id: u64) -> i64 fails { DagError } { fail .InvalidNode }
+pub fn stats(eng: Engine) -> EngineStats { EngineStats { recomputes: 0, cache_hits: 0 } }

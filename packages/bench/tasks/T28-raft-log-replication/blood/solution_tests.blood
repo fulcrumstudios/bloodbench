@@ -1,0 +1,101 @@
+namespace task_raft
+
+test "raft figure 2 stale shorter RPC must not truncate matching suffix or over-commit" {
+    let node = new_node()
+    let e1 = LogEntry { term: 1, cmd: 10 }
+    let e2 = LogEntry { term: 1, cmd: 20 }
+    let e3 = LogEntry { term: 2, cmd: 30 }
+
+    let r1 = handle_append_entries(mut node, AppendReq {
+        term: 2, prev_log_index: 0, prev_log_term: 0,
+        entries: [e1, e2, e3], leader_commit: 2,
+    })
+    assert r1 == AppendResp { term: 2, success: true, match_index: 3 }
+    assert node.log.len() == 3
+    assert node.commit_index == 2
+
+    // Stale shorter AppendEntries from same leader with matching prefix + higher leader_commit:
+    // MUST NOT truncate entry 3, and commit_index MUST stay capped at last_new_index (1), so stays 2!
+    let r2 = handle_append_entries(mut node, AppendReq {
+        term: 2, prev_log_index: 0, prev_log_term: 0,
+        entries: [e1], leader_commit: 3,
+    })
+    assert r2 == AppendResp { term: 2, success: true, match_index: 1 }
+    assert node.log.len() == 3
+    assert node.log[2] == e3
+    assert node.commit_index == 2
+
+    // Conflicting term at index 2 MUST truncate indices 2 and 3 and append new entry
+    let e2_new = LogEntry { term: 3, cmd: 99 }
+    let r3 = handle_append_entries(mut node, AppendReq {
+        term: 3, prev_log_index: 1, prev_log_term: 1,
+        entries: [e2_new], leader_commit: 5,
+    })
+    assert r3 == AppendResp { term: 3, success: true, match_index: 2 }
+    assert node.log.len() == 2
+    assert node.log[1] == e2_new
+    assert node.commit_index == 2
+}
+
+test "raft rejects lower term and mismatched prev_log" {
+    let node = new_node()
+    let _ = handle_append_entries(mut node, AppendReq {
+        term: 4, prev_log_index: 0, prev_log_term: 0,
+        entries: [LogEntry { term: 4, cmd: 7 }], leader_commit: 1,
+    })
+
+    let low = handle_append_entries(mut node, AppendReq {
+        term: 3, prev_log_index: 0, prev_log_term: 0, entries: [], leader_commit: 1,
+    })
+    assert low == AppendResp { term: 4, success: false, match_index: 0 }
+
+    let gap = handle_append_entries(mut node, AppendReq {
+        term: 4, prev_log_index: 2, prev_log_term: 4, entries: [], leader_commit: 2,
+    })
+    assert gap.success == false
+
+    let bad_prev = handle_append_entries(mut node, AppendReq {
+        term: 5, prev_log_index: 1, prev_log_term: 2, entries: [], leader_commit: 1,
+    })
+    assert bad_prev == AppendResp { term: 5, success: false, match_index: 0 }
+    assert node.current_term == 5
+    assert node.log.len() == 1
+}
+
+test "property: current_term and commit_index are monotonic and commit never exceeds log len" (seed: u64, mut random: std.Tape) {
+    let node = new_node()
+    let steps = 1 + random.pick(20)
+    for _ in 0..steps {
+        let prev_term = node.current_term
+        let prev_commit = node.commit_index
+        let term = prev_term + random.pick(3)
+        // Valid Raft leaders always carry all committed entries, so conflicts only occur after commit_index
+        let tail_span = (node.log.len() - node.commit_index) + 2
+        let prev_idx = node.commit_index + random.pick(tail_span)
+        let prev_log_term = if prev_idx > 0 && prev_idx <= node.log.len() && random.pick(4) > 0 {
+            node.log[prev_idx - 1].term
+        } else {
+            random.pick(term + 1)
+        }
+        let count = random.pick(4)
+        let entries: Vec<LogEntry> = []
+        for _ in 0..count {
+            entries.push(LogEntry { term: term, cmd: random.pick(100) })
+        }
+        let lc = random.pick(node.log.len() + count + 2)
+        let resp = handle_append_entries(mut node, AppendReq {
+            term: term,
+            prev_log_index: prev_idx,
+            prev_log_term: prev_log_term,
+            entries: entries,
+            leader_commit: lc,
+        })
+        assert node.current_term >= prev_term
+        assert node.commit_index >= prev_commit
+        assert node.commit_index <= node.log.len()
+        if resp.success {
+            assert resp.match_index == prev_idx + count
+            assert node.log.len() >= resp.match_index
+        }
+    }
+}

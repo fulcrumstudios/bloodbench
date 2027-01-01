@@ -1,0 +1,155 @@
+namespace task_saga
+
+layer InvHappy: Inventory {
+    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock } {
+        1000 + item_id * 10 + qty
+    }
+    fn release(res_id: u64, lifo_step: u64) {
+        assert false
+    }
+}
+
+layer InvFailOn30ExpectLifo: Inventory {
+    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock } {
+        if item_id == 30 { fail OutOfStock {} }
+        1000 + item_id
+    }
+    fn release(res_id: u64, lifo_step: u64) {
+        if lifo_step == 0 { assert res_id == 1020 }
+        else if lifo_step == 1 { assert res_id == 1010 }
+        else { assert false }
+    }
+}
+
+layer InvRelease3Lifo: Inventory {
+    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock } {
+        100 + item_id
+    }
+    fn release(res_id: u64, lifo_step: u64) {
+        if lifo_step == 0 { assert res_id == 103 }
+        else if lifo_step == 1 { assert res_id == 102 }
+        else if lifo_step == 2 { assert res_id == 101 }
+        else { assert false }
+    }
+}
+
+layer InvNever: Inventory {
+    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock } { assert false; 0 }
+    fn release(res_id: u64, lifo_step: u64) { assert false }
+}
+
+layer PayHappy: Payment {
+    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined } {
+        account_id * 1000 + cents
+    }
+    fn refund(charge_id: u64) {
+        assert false
+    }
+}
+
+layer PayDecline: Payment {
+    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined } {
+        fail Declined {}
+    }
+    fn refund(charge_id: u64) {
+        assert false
+    }
+}
+
+layer PayExpectRefund: Payment {
+    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined } {
+        assert cents == 600
+        7777
+    }
+    fn refund(charge_id: u64) {
+        assert charge_id == 7777
+    }
+}
+
+layer PayNever: Payment {
+    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined } { assert false; 0 }
+    fn refund(charge_id: u64) { assert false }
+}
+
+layer ShipHappy: Shipping {
+    fn schedule(order_id: u64, first_res_id: u64) -> u64 fails { CarrierDown } {
+        order_id * 10000 + first_res_id
+    }
+}
+
+layer ShipFail: Shipping {
+    fn schedule(order_id: u64, first_res_id: u64) -> u64 fails { CarrierDown } {
+        assert first_res_id == 101
+        fail CarrierDown {}
+    }
+}
+
+layer ShipNever: Shipping {
+    fn schedule(order_id: u64, first_res_id: u64) -> u64 fails { CarrierDown } { assert false; 0 }
+}
+
+test "saga validation rejects empty or zero qty without side effects" {
+    provide { InvNever, PayNever, ShipNever } {
+        let empty: Vec<LineItem> = []
+        let r1: Result<OrderReceipt, SagaError> = try place_order(1, 9, empty, 100)
+        assert r1 == .Err(.InvalidOrder)
+
+        let zero_qty: Vec<LineItem> = [LineItem { item_id: 1, qty: 0 }]
+        let r2: Result<OrderReceipt, SagaError> = try place_order(1, 9, zero_qty, 100)
+        assert r2 == .Err(.InvalidOrder)
+
+        let zero_price: Vec<LineItem> = [LineItem { item_id: 1, qty: 2 }]
+        let r3: Result<OrderReceipt, SagaError> = try place_order(1, 9, zero_price, 0)
+        assert r3 == .Err(.InvalidOrder)
+    }
+}
+
+test "saga happy path reserves, charges total, and schedules with first reservation id" {
+    provide { InvHappy, PayHappy, ShipHappy } {
+        let items: Vec<LineItem> = [LineItem { item_id: 5, qty: 2 }, LineItem { item_id: 8, qty: 3 }]
+        let rec = place_order(42, 7, items, 250)?
+        assert rec.order_id == 42
+        assert rec.total_cents == 1250
+        assert rec.charge_id == 8250
+        assert rec.reservation_ids.len() == 2
+        assert rec.reservation_ids[0] == 1052
+        assert rec.reservation_ids[1] == 1083
+        assert rec.shipment_id == 421052
+    }
+}
+
+test "saga stock failure rolls back prior reservations in strict LIFO order" {
+    provide { InvFailOn30ExpectLifo, PayNever, ShipNever } {
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 10, qty: 1 },
+            LineItem { item_id: 20, qty: 2 },
+            LineItem { item_id: 30, qty: 1 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(99, 1, items, 100)
+        assert r == .Err(.StockShortage { item_id: 30 })
+    }
+}
+
+test "saga payment decline rolls back all 3 reservations in strict LIFO order" {
+    provide { InvRelease3Lifo, PayDecline, ShipNever } {
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 1, qty: 1 },
+            LineItem { item_id: 2, qty: 2 },
+            LineItem { item_id: 3, qty: 3 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(10, 2, items, 100)
+        assert r == .Err(.PaymentFailed)
+    }
+}
+
+test "saga shipping failure refunds payment and releases all 3 reservations in LIFO order" {
+    provide { InvRelease3Lifo, PayExpectRefund, ShipFail } {
+        let items: Vec<LineItem> = [
+            LineItem { item_id: 1, qty: 1 },
+            LineItem { item_id: 2, qty: 2 },
+            LineItem { item_id: 3, qty: 3 },
+        ]
+        let r: Result<OrderReceipt, SagaError> = try place_order(10, 2, items, 100)
+        assert r == .Err(.ShippingFailed)
+    }
+}

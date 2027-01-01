@@ -1,0 +1,89 @@
+namespace task_saga
+
+@derive(Copy, Eq, Show)
+pub enum SagaError {
+    InvalidOrder,
+    StockShortage { item_id: u64 },
+    PaymentFailed,
+    ShippingFailed,
+}
+
+@derive(Eq, Show)
+pub struct OrderReceipt {
+    pub order_id: u64,
+    pub charge_id: u64,
+    pub shipment_id: u64,
+    pub total_cents: u64,
+    pub reservation_ids: Vec<u64>,
+}
+
+priv fn release_all_lifo(ids: Vec<u64>) needs { Inventory } {
+    let step = 0u64
+    let i = ids.len()
+    while i > 0 {
+        i = i - 1
+        Inventory.release(ids[i], step)
+        step = step + 1
+    }
+}
+
+pub fn place_order(order_id: u64, account_id: u64, items: Vec<LineItem>, unit_price_cents: u64) -> OrderReceipt needs { Inventory, Payment, Shipping } fails { SagaError } {
+    if items.len() == 0 || unit_price_cents == 0 {
+        fail .InvalidOrder
+    }
+    let total_cents = 0u64
+    for i in 0..items.len() {
+        if items[i].qty == 0 {
+            fail .InvalidOrder
+        }
+        total_cents = total_cents + items[i].qty * unit_price_cents
+    }
+
+    let reserved: Vec<u64> = []
+    for i in 0..items.len() {
+        let item = items[i]
+        let rid_opt: Option<u64> = try {
+            .Some(Inventory.reserve(item.item_id, item.qty)?)
+        } catch {
+            OutOfStock { .. } => .None,
+        }
+        if rid_opt is .Some(rid) {
+            reserved.push(rid)
+        } else {
+            release_all_lifo(reserved)
+            fail .StockShortage { item_id: item.item_id }
+        }
+    }
+
+    let charge_opt: Option<u64> = try {
+        .Some(Payment.charge(account_id, total_cents)?)
+    } catch {
+        Declined { .. } => .None,
+    }
+    let charge_id = 0u64
+    if charge_opt is .Some(cid) {
+        charge_id = cid
+    } else {
+        release_all_lifo(reserved)
+        fail .PaymentFailed
+    }
+
+    let ship_opt: Option<u64> = try {
+        .Some(Shipping.schedule(order_id, reserved[0])?)
+    } catch {
+        CarrierDown { .. } => .None,
+    }
+    if ship_opt is .Some(sid) {
+        return OrderReceipt {
+            order_id: order_id,
+            charge_id: charge_id,
+            shipment_id: sid,
+            total_cents: total_cents,
+            reservation_ids: reserved,
+        }
+    }
+
+    Payment.refund(charge_id)
+    release_all_lifo(reserved)
+    fail .ShippingFailed
+}

@@ -14,6 +14,10 @@ primary_region = "sjc"
   BLOOD_REPRO_MAX_CONCURRENCY = "2"
   BLOOD_REPRO_RATE_PER_MIN = "20"
 
+[mounts]
+  source = "repro_store"
+  destination = "/app/.repro-store"
+
 [http_service]
   internal_port = 4317
   force_https = true

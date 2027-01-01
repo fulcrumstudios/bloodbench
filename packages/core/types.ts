@@ -48,6 +48,7 @@ export interface TaskSpec {
     seeds?: string;
     maxTurns?: number;
     forbiddenImports?: string[];
+    requiredPatterns?: string[];
   };
   tags: string[];
 }
@@ -143,7 +144,7 @@ export interface ReproMatrixResult {
   mode: "check" | "test";
   versions: SandboxResult[];
   transition: {
-    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "flaky";
+    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "non-monotonic";
     firstPassing?: string;
     firstFailing?: string;
     lastPassingBeforeFail?: string;

@@ -1,6 +1,6 @@
 {
   "id": "T24-multifile-bugfix",
-  "title": "Multi-File Order Matcher Bugfix (Crossing Prices & Partial Fills)",
+  "title": "Multi-File Order Book Matcher (Crossing Prices & Partial Fills)",
   "tier": "T24-multifile-bugfix",
   "difficulty": "hard",
   "description": "Implement a price-time-priority order book matcher against shared order types in a sibling module, handling partial fills, multi-level sweeps, and resting remainders.",

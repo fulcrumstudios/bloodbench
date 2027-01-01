@@ -16,7 +16,8 @@
   "bloodChecks": {
     "engine": "vm",
     "maxTurns": 3,
-    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "]
+    "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "],
+    "requiredPatterns": ["\\blinear\\s+struct\\s+Tx\\b"]
   },
   "tags": ["linear", "ownership", "move", "transactions", "errors"]
 }

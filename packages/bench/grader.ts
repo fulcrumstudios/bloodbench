@@ -34,6 +34,24 @@ export function gradeBloodSolution(opts: {
     }
   }
 
+  for (const reqPat of opts.spec.bloodChecks.requiredPatterns ?? []) {
+    if (!new RegExp(reqPat).test(opts.solutionCode)) {
+      return {
+        passed: false,
+        stage: "check",
+        checkOk: false,
+        lintWarnings: 0,
+        testsPassed: 0,
+        testsFailed: 1,
+        durationMs: Date.now() - start,
+        trapCategories: ["syntax_or_type_error"],
+        diagnostics: [{ severity: "error", message: `Solution missing required language construct matching /${reqPat}/` }],
+        rawStdout: "",
+        rawStderr: `Solution missing required language construct matching /${reqPat}/`,
+      };
+    }
+  }
+
   const res = runInBloodSandbox({
     toolchain: opts.toolchain,
     templateDir: join(opts.taskDir, "blood"),

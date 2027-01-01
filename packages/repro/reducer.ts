@@ -1,5 +1,5 @@
 import { ensureToolchain } from "../core/toolchain.ts";
-import { runInBloodSandbox } from "../core/sandbox.ts";
+import { runInBloodSandboxAsync } from "../core/sandbox.ts";
 import { normalizeSnippetToPackage } from "./bisect.ts";
 
 export interface ShrinkOptions {
@@ -9,6 +9,7 @@ export interface ShrinkOptions {
   goodVersion?: string;
   mode?: "check" | "test";
   maxSteps?: number;
+  totalDeadlineMs?: number;
 }
 
 export interface ShrinkResult {
@@ -35,19 +36,30 @@ function errorSignature(stage: string, diags: Array<{ code?: string; message: st
 export async function shrinkRepro(opts: ShrinkOptions): Promise<ShrinkResult> {
   const mode = opts.mode ?? (/\btest\s+"/.test(opts.code) ? "test" : "check");
   const maxSteps = opts.maxSteps ?? 40;
+  const startedAt = Date.now();
+  const totalDeadlineMs = opts.totalDeadlineMs ?? 55_000;
   const badTc = await ensureToolchain(opts.rootDir, opts.badVersion);
   const goodTc = opts.goodVersion ? await ensureToolchain(opts.rootDir, opts.goodVersion) : undefined;
 
-  const evalCandidate = (candidate: string) => {
+  const deadlineReached = () => Date.now() - startedAt >= totalDeadlineMs - 1_000;
+
+  const evalCandidate = async (candidate: string) => {
     const { files } = normalizeSnippetToPackage(candidate);
-    const badRes = runInBloodSandbox({ toolchain: badTc, files, mode, engine: "vm", timeoutMs: 30_000 });
+    const budget = Math.min(15_000, Math.max(1_000, totalDeadlineMs - (Date.now() - startedAt)));
+    const badRes = await runInBloodSandboxAsync({ toolchain: badTc, files, mode, engine: "vm", timeoutMs: budget });
     const goodRes = goodTc
-      ? runInBloodSandbox({ toolchain: goodTc, files, mode, engine: "vm", timeoutMs: 30_000 })
+      ? await runInBloodSandboxAsync({
+          toolchain: goodTc,
+          files,
+          mode,
+          engine: "vm",
+          timeoutMs: Math.min(15_000, Math.max(1_000, totalDeadlineMs - (Date.now() - startedAt))),
+        })
       : undefined;
     return { badRes, goodRes };
   };
 
-  const baseline = evalCandidate(opts.code);
+  const baseline = await evalCandidate(opts.code);
   const origLines = opts.code.replace(/\r\n/g, "\n").split("\n");
   if (baseline.badRes.ok) {
     return {
@@ -74,13 +86,13 @@ export async function shrinkRepro(opts: ShrinkOptions): Promise<ShrinkResult> {
   let bestLines = [...origLines];
   let stepsTried = 1;
 
-  const stillReproduces = (lines: string[]): boolean => {
-    if (stepsTried >= maxSteps) return false;
+  const stillReproduces = async (lines: string[]): Promise<boolean> => {
+    if (stepsTried >= maxSteps || deadlineReached()) return false;
     const candidate = lines.join("\n").trim();
     if (!candidate) return false;
     stepsTried++;
-    const { badRes, goodRes } = evalCandidate(candidate + "\n");
-    if (badRes.ok) return false;
+    const { badRes, goodRes } = await evalCandidate(candidate + "\n");
+    if (badRes.ok || badRes.stage === "timeout") return false;
     if (goodTc && goodRes && !goodRes.ok) return false;
     return errorSignature(badRes.stage, badRes.diagnostics) === targetSig;
   };
@@ -90,24 +102,24 @@ export async function shrinkRepro(opts: ShrinkOptions): Promise<ShrinkResult> {
     const t = l.trim();
     return t.length > 0 && !t.startsWith("//");
   });
-  if (noComments.length < bestLines.length && stillReproduces(noComments)) {
+  if (noComments.length < bestLines.length && (await stillReproduces(noComments))) {
     bestLines = noComments;
   }
 
   // Pass 2: ddmin chunk deletion, refining granularity from chunks down to single lines
   let n = 2;
-  while (bestLines.length >= 2 && stepsTried < maxSteps) {
+  while (bestLines.length >= 2 && stepsTried < maxSteps && !deadlineReached()) {
     const chunkSize = Math.max(1, Math.floor(bestLines.length / n));
     let madeProgress = false;
 
-    for (let i = 0; i < bestLines.length && stepsTried < maxSteps; i += chunkSize) {
+    for (let i = 0; i < bestLines.length && stepsTried < maxSteps && !deadlineReached(); i += chunkSize) {
       // Never delete the namespace line if present at line 0
       const startIdx = i === 0 && /^\s*namespace\s+/.test(bestLines[0]) ? 1 : i;
       const endIdx = Math.min(bestLines.length, i + chunkSize);
       if (startIdx >= endIdx) continue;
 
       const candidate = [...bestLines.slice(0, startIdx), ...bestLines.slice(endIdx)];
-      if (stillReproduces(candidate)) {
+      if (await stillReproduces(candidate)) {
         bestLines = candidate;
         n = Math.max(2, n - 1);
         madeProgress = true;

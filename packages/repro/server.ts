@@ -3,31 +3,51 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getSupportedReleases, listCachedToolchains } from "../core/toolchain.ts";
 import { runVersionMatrix } from "./bisect.ts";
-import { ConcurrencyGate, IpRateLimiter, VerdictCache } from "./cache.ts";
+import { ConcurrencyGate, IpRateLimiter, QueueFullError, VerdictCache } from "./cache.ts";
 import { formatGitHubIssueMarkdown, loadPermalink, savePermalink } from "./issue.ts";
 import { shrinkRepro } from "./reducer.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const FORBIDDEN_HOST_TOKENS = ["std.os.Libc", "std.sys.Process", "extern "];
 
+class HttpError extends Error {
+  readonly statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.name = "HttpError";
+  }
+}
+
 function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let bytes = 0;
+    let tooLarge = false;
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => {
       bytes += chunk.length;
       if (bytes > MAX_BODY_BYTES) {
-        reject(new Error("Request body too large (max 64 KB)"));
-        req.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) chunks.push(chunk);
     });
     req.on("end", () => {
+      if (tooLarge) {
+        reject(new HttpError(413, "Request body too large (max 64 KB)"));
+        return;
+      }
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>);
-      } catch (err) {
-        reject(err);
+        const raw = Buffer.concat(chunks).toString("utf8").trim();
+        const parsed = raw ? JSON.parse(raw) : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          reject(new HttpError(400, "Request body must be a JSON object"));
+          return;
+        }
+        resolve(parsed as Record<string, unknown>);
+      } catch {
+        reject(new HttpError(400, "Invalid JSON request body"));
       }
     });
     req.on("error", reject);
@@ -45,10 +65,22 @@ function sendJson(res: ServerResponse, status: number, payload: unknown, extraHe
   res.end(body);
 }
 
+/**
+ * Resolves the real client IP without trusting user-spoofable X-Forwarded-For headers.
+ * On Fly.io, Fly-Client-IP is injected and overwritten at the Fly edge proxy.
+ */
 function clientIp(req: IncomingMessage): string {
-  const fwd = req.headers["x-forwarded-for"];
-  if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
+  if (process.env.FLY_APP_NAME) {
+    const flyIp = req.headers["fly-client-ip"];
+    if (typeof flyIp === "string" && flyIp.trim()) return flyIp.trim();
+  }
   return req.socket.remoteAddress ?? "unknown";
+}
+
+function buildPermalinkUrl(req: IncomingMessage, id: string): string {
+  const proto = req.headers["x-forwarded-proto"] === "https" || process.env.FLY_APP_NAME ? "https" : "http";
+  const host = req.headers.host ?? "127.0.0.1";
+  return `${proto}://${host}/r/${id}`;
 }
 
 function validateSnippet(code: string): string | null {
@@ -112,9 +144,11 @@ export function createReproServer(rootDir: string): Server {
           sendJson(res, 404, { error: "Repro not found" });
           return;
         }
+        const permalink = buildPermalinkUrl(req, stored.id);
         sendJson(res, 200, {
           result: stored,
-          issueMarkdown: formatGitHubIssueMarkdown(stored),
+          permalink,
+          issueMarkdown: formatGitHubIssueMarkdown(stored, permalink),
         });
         return;
       }
@@ -122,7 +156,12 @@ export function createReproServer(rootDir: string): Server {
       if (req.method === "POST" && (url.pathname === "/api/matrix" || url.pathname === "/api/shrink")) {
         const rl = limiter.allow(clientIp(req));
         if (!rl.ok) {
-          sendJson(res, 429, { error: "Rate limit exceeded. Please retry shortly." }, { "Retry-After": String(rl.retryAfterSec) });
+          sendJson(
+            res,
+            429,
+            { error: "Rate limit exceeded. Please retry shortly." },
+            { "Retry-After": String(rl.retryAfterSec) },
+          );
           return;
         }
       }
@@ -150,12 +189,10 @@ export function createReproServer(rootDir: string): Server {
         }
         const mode = body.mode === "check" || body.mode === "test" ? body.mode : undefined;
         const result = await gate.run(() =>
-          runVersionMatrix({ rootDir, code, versions, mode, cache, timeoutMs: 25_000 }),
+          runVersionMatrix({ rootDir, code, versions, mode, cache, timeoutMs: 15_000, totalDeadlineMs: 60_000 }),
         );
         const id = savePermalink(rootDir, result);
-        const proto = req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
-        const host = req.headers.host ?? "127.0.0.1";
-        const permalink = `${proto}://${host}/r/${id}`;
+        const permalink = buildPermalinkUrl(req, id);
         sendJson(res, 200, {
           result,
           permalink,
@@ -184,7 +221,7 @@ export function createReproServer(rootDir: string): Server {
           return;
         }
         const shrunk = await gate.run(() =>
-          shrinkRepro({ rootDir, code, badVersion, goodVersion, maxSteps: 25 }),
+          shrinkRepro({ rootDir, code, badVersion, goodVersion, maxSteps: 25, totalDeadlineMs: 55_000 }),
         );
         sendJson(res, 200, shrunk);
         return;
@@ -192,6 +229,14 @@ export function createReproServer(rootDir: string): Server {
 
       sendJson(res, 404, { error: "Not found" });
     } catch (err) {
+      if (err instanceof HttpError) {
+        sendJson(res, err.statusCode, { error: err.message });
+        return;
+      }
+      if (err instanceof QueueFullError) {
+        sendJson(res, 503, { error: err.message }, { "Retry-After": "5" });
+        return;
+      }
       sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
     }
   });

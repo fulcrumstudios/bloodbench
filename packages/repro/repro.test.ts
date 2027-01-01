@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dirname, resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { listCachedToolchains } from "../core/toolchain.ts";
-import { runVersionMatrix } from "./bisect.ts";
+import type { SandboxResult } from "../core/types.ts";
+import { analyzeTransition, runVersionMatrix } from "./bisect.ts";
+import { VerdictCache } from "./cache.ts";
 import { formatGitHubIssueMarkdown } from "./issue.ts";
 import { shrinkRepro } from "./reducer.ts";
 import { createReproServer } from "./server.ts";
@@ -94,7 +98,40 @@ test("Blood Repro detects real v0.0.28 -> v0.0.29 API transitions, matches api-d
   assert.ok(shrunk.shrunkLines < shrunk.originalLines);
 });
 
-test("Blood Repro HTTP server serves UI, versions, and matrix API then closes cleanly", async () => {
+test("analyzeTransition classifies pass/fail/pass sequences as non-monotonic and VerdictCache skips timeouts", () => {
+  const mk = (version: string, ok: boolean, stage: SandboxResult["stage"] = ok ? "passed" : "check"): SandboxResult => ({
+    version,
+    compilerBanner: version,
+    ok,
+    stage,
+    checkOk: ok,
+    lintWarnings: 0,
+    testsPassed: 0,
+    testsFailed: ok ? 0 : 1,
+    testsRefused: 0,
+    replayTokens: [],
+    durationMs: 10,
+    diagnostics: [],
+    rawStdout: "",
+    rawStderr: "",
+  });
+
+  const tr = analyzeTransition([mk("v0.0.27", true), mk("v0.0.28", false), mk("v0.0.29", true)], "namespace x", new Map());
+  assert.equal(tr.kind, "non-monotonic");
+
+  const tmp = mkdtempSync(join(tmpdir(), "repro-cache-test-"));
+  try {
+    const cache = new VerdictCache(tmp);
+    cache.set("v0.0.29", "check", "namespace t", mk("v0.0.29", false, "timeout"));
+    assert.equal(cache.get("v0.0.29", "check", "namespace t"), null, "timeout verdicts must not be cached");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Blood Repro HTTP server returns proper 400/413/429 codes, ignores spoofed X-Forwarded-For, and keeps /healthz responsive", async () => {
+  const prevRate = process.env.BLOOD_REPRO_RATE_PER_MIN;
+  process.env.BLOOD_REPRO_RATE_PER_MIN = "8"; // capacity = 4
   const server = createReproServer(ROOT);
   await new Promise<void>((res) => server.listen(0, "127.0.0.1", () => res()));
   try {
@@ -110,7 +147,46 @@ test("Blood Repro HTTP server serves UI, versions, and matrix API then closes cl
     assert.equal(verRes.status, 200);
     const verData = (await verRes.json()) as { supported: string[]; cached: string[] };
     assert.ok(verData.supported.includes("v0.0.29"));
+
+    // Invalid JSON -> 400
+    const badJson = await fetch(base + "/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "1.1.1.1" },
+      body: "{bad json",
+    });
+    assert.equal(badJson.status, 400);
+
+    // JSON null -> 400
+    const nullJson = await fetch(base + "/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "2.2.2.2" },
+      body: "null",
+    });
+    assert.equal(nullJson.status, 400);
+
+    // Oversized body (> 64 KB) -> 413 cleanly
+    const bigRes = await fetch(base + "/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "3.3.3.3" },
+      body: JSON.stringify({ code: "a".repeat(70_000) }),
+    });
+    assert.equal(bigRes.status, 413);
+
+    // 4th request exhausts bucket; 5th with different spoofed X-Forwarded-For MUST still get 429
+    await fetch(base + "/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "4.4.4.4" },
+      body: JSON.stringify({ code: "" }),
+    });
+    const limited = await fetch(base + "/api/matrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "5.5.5.5" },
+      body: JSON.stringify({ code: "" }),
+    });
+    assert.equal(limited.status, 429);
   } finally {
+    if (prevRate === undefined) delete process.env.BLOOD_REPRO_RATE_PER_MIN;
+    else process.env.BLOOD_REPRO_RATE_PER_MIN = prevRate;
     await new Promise<void>((res) => server.close(() => res()));
   }
 });

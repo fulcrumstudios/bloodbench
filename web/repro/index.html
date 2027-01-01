@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Blood Repro — One Link. Every Blood Version.</title>
 <style>
-  :root { --bg:#0a0b0f; --panel:#13151e; --border:#24293a; --fg:#e9edf6; --muted:#8c96ad; --red:#e63946; --green:#2ecc71; --amber:#f39c12; }
+  :root { --bg:#0a0b0f; --panel:#13151e; --border:#24293a; --fg:#e9edf6; --muted:#8c96ad; --red:#e63946; --green:#2ecc71; --amber:#f39c12; --blue:#4ea8de; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   .wrap { max-width:1200px; margin:0 auto; padding:24px 20px 64px; }
+  .topnav { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:16px; font-size:13px; }
+  .topnav a { color:var(--muted); text-decoration:none; padding:4px 10px; border:1px solid var(--border); border-radius:999px; }
+  .topnav a:hover { color:#fff; border-color:#3a4360; }
+  .topnav a.current { color:#fff; border-color:var(--red); background:#e639461a; }
   header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
   h1 { margin:0; font-size:1.75rem; letter-spacing:-0.02em; }
   h1 span { color:var(--red); }
@@ -20,7 +24,7 @@
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
   button { background:#1e2333; color:var(--fg); border:1px solid var(--border); border-radius:7px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; }
   button.primary { background:var(--red); border-color:var(--red); color:#fff; }
-  button:disabled { opacity:.5; cursor:wait; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
   .chip { padding:4px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); cursor:pointer; user-select:none; color:var(--muted); }
   .chip.active { border-color:var(--red); color:#fff; background:#e6394626; }
@@ -30,16 +34,25 @@
   .ver-pill.fail { border-color:#e6394666; background:#e6394618; color:#ff8792; }
   .ver-pill.boundary { outline:2px solid var(--amber); }
   .banner { padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:12px; border:1px solid var(--border); background:#0f121b; }
+  .banner.warn { border-color:#f39c1266; color:#f9c46b; background:#f39c1214; }
   pre { margin:0; padding:12px; border-radius:8px; background:#0b0d14; border:1px solid var(--border); overflow:auto; font-size:12px; max-height:260px; white-space:pre-wrap; }
+  code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; background:#1c2030; padding:2px 6px; border-radius:4px; }
   label.small { font-size:12px; color:var(--muted); display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="topnav">
+    <a class="current" href="/">Blood Repro</a>
+    <a href="https://fulcrumstudios.github.io/bloodbench/" target="_blank" rel="noopener">BloodBench Leaderboard ↗</a>
+    <a href="https://github.com/fulcrumstudios/bloodbench" target="_blank" rel="noopener">GitHub Repo ↗</a>
+    <a href="https://github.com/fulcrumstudios/bloodbench/blob/main/docs/methodology.md" target="_blank" rel="noopener">Methodology ↗</a>
+  </nav>
+
   <header>
     <div>
       <h1>Blood Repro<span>.</span></h1>
-      <p class="sub">Paste Blood code, test across compiler releases, cross-check <code>api-diff.txt</code>, delta-shrink, and copy an issue-ready repro link.</p>
+      <p class="sub">Paste Blood code, test across pre-baked Blood compiler releases in the BIR VM, cross-check <code>api-diff.txt</code>, delta-shrink, and copy an issue-ready repro link.</p>
     </div>
     <div class="row" style="margin:0">
       <button id="preset-reg">Preset: v0.0.28 → v0.0.29 regression</button>
@@ -68,7 +81,7 @@ pub fn wrap(raw: i32) -&gt; std.os.Fd {
 
     <div class="card">
       <label class="small">Version Matrix &amp; Bisect Result</label>
-      <div id="transition-banner" class="banner" style="color:var(--muted)">Run the matrix to compare Blood releases.</div>
+      <div id="transition-banner" class="banner" style="color:var(--muted)">Run the matrix to compare Blood releases (first request may take a few seconds if the Fly machine is waking from idle).</div>
       <div id="strip" class="strip"></div>
       <label class="small">Selected Version Diagnostic</label>
       <pre id="diag">No run yet.</pre>
@@ -83,6 +96,7 @@ pub fn wrap(raw: i32) -&gt; std.os.Fd {
 <script>
 let selectedVersions = new Set();
 let lastResponse = null;
+let busy = false;
 
 const PRESETS = {
   reg: `namespace repro\n\npub fn wrap(raw: i32) -> std.os.Fd {\n    std.os.from_raw(raw)\n}\n`,
@@ -90,37 +104,78 @@ const PRESETS = {
   tape: `namespace repro\n\nfn page_count(rows: u64) -> u64 {\n    rows / 25\n}\n\ntest "all rows fit on pages" (seed: u64, mut random: std.Tape) {\n    let rows = random.pick(1000)\n    assert page_count(rows) * 25 >= rows\n}\n`
 };
 
-document.getElementById("preset-reg").onclick = () => { document.getElementById("code").value = PRESETS.reg; };
-document.getElementById("preset-add").onclick = () => { document.getElementById("code").value = PRESETS.add; };
-document.getElementById("preset-tape").onclick = () => { document.getElementById("code").value = PRESETS.tape; };
+function invalidateResults() {
+  lastResponse = null;
+  document.getElementById("shrink-btn").disabled = true;
+  document.getElementById("copy-issue-btn").disabled = true;
+}
+
+function setCode(val) {
+  document.getElementById("code").value = val;
+  invalidateResults();
+}
+
+document.getElementById("code").addEventListener("input", invalidateResults);
+document.getElementById("preset-reg").onclick = () => setCode(PRESETS.reg);
+document.getElementById("preset-add").onclick = () => setCode(PRESETS.add);
+document.getElementById("preset-tape").onclick = () => setCode(PRESETS.tape);
+
+function setBanner(parts, warn = false) {
+  const banner = document.getElementById("transition-banner");
+  banner.className = warn ? "banner warn" : "banner";
+  banner.style.color = "";
+  banner.textContent = "";
+  for (const part of parts) {
+    if (typeof part === "string") {
+      banner.appendChild(document.createTextNode(part));
+    } else {
+      const el = document.createElement(part.tag);
+      if (part.color) el.style.color = part.color;
+      el.textContent = part.text;
+      banner.appendChild(el);
+    }
+  }
+}
 
 async function init() {
-  const res = await fetch("/api/versions").then(r => r.json());
-  const chips = document.getElementById("ver-chips");
-  const defaults = res.cached.length ? res.cached : res.supported.slice(-2);
-  defaults.forEach(v => selectedVersions.add(v));
+  const st = document.getElementById("status");
+  try {
+    const verResp = await fetch("/api/versions");
+    if (!verResp.ok) throw new Error("HTTP " + verResp.status);
+    const res = await verResp.json();
+    const chips = document.getElementById("ver-chips");
+    const defaults = res.cached.length ? res.cached.slice(-3) : res.supported.slice(-2);
+    defaults.forEach(v => selectedVersions.add(v));
 
-  for (const v of res.supported) {
-    const el = document.createElement("span");
-    const isCached = res.cached.includes(v);
-    el.className = "chip" + (selectedVersions.has(v) ? " active" : "");
-    el.textContent = v + (isCached ? " (cached)" : "");
-    el.onclick = () => {
-      if (selectedVersions.has(v)) selectedVersions.delete(v); else selectedVersions.add(v);
-      el.classList.toggle("active");
-    };
-    chips.appendChild(el);
-  }
-
-  // Load permalink if visiting /r/<id>
-  if (location.pathname.startsWith("/r/")) {
-    const id = location.pathname.slice(3);
-    const saved = await fetch("/api/repro/" + id);
-    if (saved.ok) {
-      const data = await saved.json();
-      document.getElementById("code").value = data.result.code;
-      renderResult(data);
+    for (const v of res.supported) {
+      const el = document.createElement("span");
+      const isCached = res.cached.includes(v);
+      el.className = "chip" + (selectedVersions.has(v) ? " active" : "");
+      el.textContent = v + (isCached ? " (cached)" : "");
+      el.onclick = () => {
+        if (selectedVersions.has(v)) selectedVersions.delete(v); else selectedVersions.add(v);
+        el.classList.toggle("active");
+      };
+      chips.appendChild(el);
     }
+
+    if (location.pathname.startsWith("/r/")) {
+      const id = location.pathname.slice(3);
+      const saved = await fetch("/api/repro/" + encodeURIComponent(id));
+      if (saved.ok) {
+        const data = await saved.json();
+        document.getElementById("code").value = data.result.code;
+        renderResult(data);
+      } else {
+        setBanner([
+          { tag: "strong", text: "PERMALINK NOT FOUND: " },
+          `Saved repro "${id}" does not exist or has expired. Showing starter snippet instead.`
+        ], true);
+      }
+    }
+  } catch (e) {
+    st.textContent = "Failed to load compiler versions: " + (e.message || e);
+    setBanner([{ tag: "strong", text: "SERVER UNREACHABLE: " }, "Could not reach /api/versions. Refresh to retry."], true);
   }
 }
 
@@ -128,14 +183,38 @@ function renderResult(data) {
   lastResponse = data;
   const r = data.result;
   const t = r.transition;
-  const banner = document.getElementById("transition-banner");
-  if (t.kind === "regression") banner.innerHTML = `<strong style="color:var(--red)">REGRESSION:</strong> passed on <code>${t.lastPassingBeforeFail}</code>, broke on <code>${t.firstFailing}</code>`;
-  else if (t.kind === "fixed") banner.innerHTML = `<strong style="color:var(--green)">ADDED / FIXED:</strong> failed on <code>${t.firstFailing}</code>, passes from <code>${t.firstPassing}</code>`;
-  else if (t.kind === "all-pass") banner.innerHTML = `<strong style="color:var(--green)">ALL PASS</strong> across ${r.versions.length} version(s).`;
-  else banner.innerHTML = `<strong style="color:var(--red)">ALL FAIL</strong> across ${r.versions.length} version(s).`;
+
+  if (t.kind === "regression") {
+    setBanner([
+      { tag: "strong", color: "var(--red)", text: "REGRESSION: " },
+      "passed on ", { tag: "code", text: t.lastPassingBeforeFail || "?" },
+      ", broke on ", { tag: "code", text: t.firstFailing || "?" }
+    ]);
+  } else if (t.kind === "fixed") {
+    setBanner([
+      { tag: "strong", color: "var(--green)", text: "ADDED / FIXED: " },
+      "failed on ", { tag: "code", text: t.firstFailing || "?" },
+      ", passes from ", { tag: "code", text: t.firstPassing || "?" }
+    ]);
+  } else if (t.kind === "all-pass") {
+    setBanner([
+      { tag: "strong", color: "var(--green)", text: "ALL PASS " },
+      `across ${r.versions.length} version(s).`
+    ]);
+  } else if (t.kind === "non-monotonic" || t.kind === "flaky") {
+    setBanner([
+      { tag: "strong", color: "var(--amber)", text: "NON-MONOTONIC: " },
+      `mixed pass/fail across ${r.versions.length} version(s) — click individual releases below.`
+    ]);
+  } else {
+    setBanner([
+      { tag: "strong", color: "var(--red)", text: "ALL FAIL " },
+      `across ${r.versions.length} version(s).`
+    ]);
+  }
 
   const strip = document.getElementById("strip");
-  strip.innerHTML = "";
+  strip.textContent = "";
   let defaultSelect = r.versions.find(v => !v.ok) || r.versions[r.versions.length - 1];
 
   for (const v of r.versions) {
@@ -164,20 +243,30 @@ function showVersion(v) {
   const lines = [
     `Compiler: ${v.compilerBanner}`,
     `Stage: ${v.stage} | Tests passed: ${v.testsPassed} | Failed: ${v.testsFailed}`,
-    ...(v.replayTokens.length ? [`Replay token: blood test --replay ${v.replayTokens[0]}`] : []),
+    ...(v.replayTokens && v.replayTokens.length ? [`Replay token: blood test --replay ${v.replayTokens[0]}`] : []),
     "",
-    ...(v.diagnostics.length
+    ...(v.diagnostics && v.diagnostics.length
       ? v.diagnostics.map(d => `[${d.code || d.severity || "err"}] ${d.message}`)
       : [v.ok ? "No diagnostics (clean pass)." : (v.rawStderr || v.rawStdout)])
   ];
   document.getElementById("diag").textContent = lines.join("\n");
 }
 
+function setBusy(state) {
+  busy = state;
+  document.getElementById("run-btn").disabled = state;
+  document.getElementById("shrink-btn").disabled = state || !lastResponse || !lastResponse.result.versions.some(v => !v.ok);
+}
+
 document.getElementById("run-btn").onclick = async () => {
-  const btn = document.getElementById("run-btn");
+  if (busy) return;
   const st = document.getElementById("status");
-  btn.disabled = true;
-  st.textContent = "Running sandbox matrix...";
+  if (selectedVersions.size === 0) {
+    st.textContent = "Select at least one Blood version.";
+    return;
+  }
+  setBusy(true);
+  st.textContent = "Running sandbox matrix (waking machine if idle)...";
   try {
     const res = await fetch("/api/matrix", {
       method: "POST",
@@ -185,42 +274,52 @@ document.getElementById("run-btn").onclick = async () => {
       body: JSON.stringify({ code: document.getElementById("code").value, versions: [...selectedVersions] }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Matrix failed");
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
     renderResult(data);
     st.textContent = "Done.";
   } catch (e) {
-    st.textContent = "Error: " + e.message;
+    st.textContent = "Error: " + (e.message || e);
   } finally {
-    btn.disabled = false;
+    setBusy(false);
   }
 };
 
 document.getElementById("shrink-btn").onclick = async () => {
-  if (!lastResponse) return;
+  if (busy || !lastResponse) return;
   const r = lastResponse.result;
   const bad = r.versions.find(v => !v.ok);
   const good = r.versions.find(v => v.ok);
   if (!bad) return;
   const st = document.getElementById("status");
-  st.textContent = "Delta-shrinking...";
-  const res = await fetch("/api/shrink", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: document.getElementById("code").value, badVersion: bad.version, goodVersion: good?.version }),
-  });
-  const shrunk = await res.json();
-  if (res.ok && shrunk.code) {
-    document.getElementById("code").value = shrunk.code;
-    st.textContent = `Shrunk ${shrunk.originalLines} -> ${shrunk.shrunkLines} lines (${shrunk.stepsTried} steps). Re-run matrix to verify.`;
-  } else {
-    st.textContent = "Shrink error: " + (shrunk.error || "unknown");
+  setBusy(true);
+  st.textContent = "Delta-shrinking failure...";
+  try {
+    const res = await fetch("/api/shrink", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: document.getElementById("code").value, badVersion: bad.version, goodVersion: good?.version }),
+    });
+    const shrunk = await res.json();
+    if (!res.ok) throw new Error(shrunk.error || ("HTTP " + res.status));
+    if (shrunk.code) {
+      setCode(shrunk.code);
+      st.textContent = `Shrunk ${shrunk.originalLines} -> ${shrunk.shrunkLines} lines (${shrunk.stepsTried} steps). Click Run Version Matrix to verify.`;
+    }
+  } catch (e) {
+    st.textContent = "Shrink error: " + (e.message || e);
+  } finally {
+    setBusy(false);
   }
 };
 
 document.getElementById("copy-issue-btn").onclick = async () => {
   if (!lastResponse) return;
-  await navigator.clipboard.writeText(lastResponse.issueMarkdown);
-  document.getElementById("status").textContent = "Copied GitHub Issue markdown to clipboard!";
+  try {
+    await navigator.clipboard.writeText(lastResponse.issueMarkdown);
+    document.getElementById("status").textContent = "Copied GitHub Issue markdown to clipboard!";
+  } catch (e) {
+    document.getElementById("status").textContent = "Clipboard error: " + (e.message || e);
+  }
 };
 
 init();

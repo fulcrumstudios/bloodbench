@@ -1,5 +1,8 @@
 {
-  "generatedAt": "2027-01-01T00:08:40.166Z",
+  "generatedAt": "2027-01-01T01:06:15.015Z",
+  "totalTasksInSuite": 25,
+  "evaluatedTaskCount": 15,
+  "runsPerTask": 1,
   "totalEvaluations": 130,
   "taskIds": [
     "T01-rle-codec",
@@ -29,11 +32,14 @@
       "key": "cli-claude:claude-opus-5-6|rust|no-skill|rustc",
       "modelId": "claude-opus-5-6",
       "provider": "cli-claude",
+      "protocol": "per-task-3turn",
       "lang": "rust",
       "condition": "no-skill",
       "compilerVersion": "rustc",
       "maxTurns": 3,
       "total": 15,
+      "p1Count": 15,
+      "pnCount": 15,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
@@ -230,11 +236,14 @@
       "key": "cli-codex:gpt-6.3-astra|blood|with-skill|v0.0.29",
       "modelId": "gpt-6.3-astra",
       "provider": "cli-codex",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 15,
+      "p1Count": 15,
+      "pnCount": 15,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
@@ -431,11 +440,14 @@
       "key": "cli-claude:claude-sonnet-5-6|blood|with-skill|v0.0.29",
       "modelId": "claude-sonnet-5-6",
       "provider": "cli-claude",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 10,
+      "p1Count": 10,
+      "pnCount": 10,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
@@ -572,11 +584,14 @@
       "key": "cli-codex:gpt-6.3-astra|rust|no-skill|rustc",
       "modelId": "gpt-6.3-astra",
       "provider": "cli-codex",
+      "protocol": "per-task-3turn",
       "lang": "rust",
       "condition": "no-skill",
       "compilerVersion": "rustc",
       "maxTurns": 3,
       "total": 15,
+      "p1Count": 15,
+      "pnCount": 15,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
@@ -773,11 +788,14 @@
       "key": "cli-claude:claude-opus-5-6|blood|with-skill|v0.0.29",
       "modelId": "claude-opus-5-6",
       "provider": "cli-claude",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 15,
+      "p1Count": 15,
+      "pnCount": 15,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
@@ -974,18 +992,21 @@
       "key": "t3-antigravity:gemini-4-neon|blood|with-skill|v0.0.29",
       "modelId": "gemini-4-neon",
       "provider": "t3-antigravity",
+      "protocol": "batched-10task-1shot",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 1,
       "total": 10,
+      "p1Count": 10,
+      "pnCount": 10,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
       "avgOutputTokens": 0,
       "avgTokens": 0,
       "totalCostUsd": 0,
-      "avgLatencySec": 35.4,
+      "avgLatencySec": null,
       "trapCounts": {},
       "topTraps": "none",
       "tasks": {
@@ -999,7 +1020,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T17-linear-resources": {
           "passed": true,
@@ -1011,7 +1032,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T18-wal-recovery": {
           "passed": true,
@@ -1023,7 +1044,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T19-cron-matcher": {
           "passed": true,
@@ -1035,7 +1056,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T20-path-canonical": {
           "passed": true,
@@ -1047,7 +1068,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T21-token-bucket": {
           "passed": true,
@@ -1059,7 +1080,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T22-mini-template": {
           "passed": true,
@@ -1071,7 +1092,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T23-json-patch": {
           "passed": true,
@@ -1083,7 +1104,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T24-multifile-bugfix": {
           "passed": true,
@@ -1095,7 +1116,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         },
         "T25-ring-buffer": {
           "passed": true,
@@ -1107,7 +1128,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 35400
+          "modelMs": 0
         }
       }
     },
@@ -1115,18 +1136,21 @@
       "key": "t3-antigravity:gemini-4-carbon|blood|with-skill|v0.0.29",
       "modelId": "gemini-4-carbon",
       "provider": "t3-antigravity",
+      "protocol": "batched-10task-1shot",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 1,
       "total": 10,
+      "p1Count": 10,
+      "pnCount": 10,
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
       "avgOutputTokens": 0,
       "avgTokens": 0,
       "totalCostUsd": 0,
-      "avgLatencySec": 82.2,
+      "avgLatencySec": null,
       "trapCounts": {},
       "topTraps": "none",
       "tasks": {
@@ -1140,7 +1164,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T17-linear-resources": {
           "passed": true,
@@ -1152,7 +1176,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T18-wal-recovery": {
           "passed": true,
@@ -1164,7 +1188,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T19-cron-matcher": {
           "passed": true,
@@ -1176,7 +1200,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T20-path-canonical": {
           "passed": true,
@@ -1188,7 +1212,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T21-token-bucket": {
           "passed": true,
@@ -1200,7 +1224,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T22-mini-template": {
           "passed": true,
@@ -1212,7 +1236,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T23-json-patch": {
           "passed": true,
@@ -1224,7 +1248,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T24-multifile-bugfix": {
           "passed": true,
@@ -1236,7 +1260,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         },
         "T25-ring-buffer": {
           "passed": true,
@@ -1248,7 +1272,7 @@
           ],
           "allTurnTraps": [],
           "outputTokens": 0,
-          "modelMs": 82200
+          "modelMs": 0
         }
       }
     },
@@ -1256,11 +1280,14 @@
       "key": "cli-codex:gpt-6.2-sol|blood|with-skill|v0.0.29",
       "modelId": "gpt-6.2-sol",
       "provider": "cli-codex",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 10,
+      "p1Count": 9,
+      "pnCount": 10,
       "passAt1": 90,
       "passAtN": 100,
       "avgTurnsToPass": 1.1,
@@ -1401,11 +1428,14 @@
       "key": "cli-ollama:gemma4:12b|rust|no-skill|rustc",
       "modelId": "gemma4:12b",
       "provider": "cli-ollama",
+      "protocol": "per-task-3turn",
       "lang": "rust",
       "condition": "no-skill",
       "compilerVersion": "rustc",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 4,
+      "pnCount": 4,
       "passAt1": 80,
       "passAtN": 80,
       "avgTurnsToPass": 1,
@@ -1488,11 +1518,14 @@
       "key": "cli-ollama:qwen3.5:9b|rust|no-skill|rustc",
       "modelId": "qwen3.5:9b",
       "provider": "cli-ollama",
+      "protocol": "per-task-3turn",
       "lang": "rust",
       "condition": "no-skill",
       "compilerVersion": "rustc",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 2,
+      "pnCount": 4,
       "passAt1": 40,
       "passAtN": 80,
       "avgTurnsToPass": 1.75,
@@ -1581,11 +1614,14 @@
       "key": "cli-claude:claude-opus-5-6|blood|no-skill|v0.0.29",
       "modelId": "claude-opus-5-6",
       "provider": "cli-claude",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "no-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 0,
+      "pnCount": 3,
       "passAt1": 0,
       "passAtN": 60,
       "avgTurnsToPass": 2.33,
@@ -1688,11 +1724,14 @@
       "key": "cli-codex:gpt-6.3-astra|blood|no-skill|v0.0.29",
       "modelId": "gpt-6.3-astra",
       "provider": "cli-codex",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "no-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 0,
+      "pnCount": 2,
       "passAt1": 0,
       "passAtN": 40,
       "avgTurnsToPass": 2,
@@ -1792,11 +1831,14 @@
       "key": "cli-ollama:qwen3.5:9b|blood|with-skill|v0.0.29",
       "modelId": "qwen3.5:9b",
       "provider": "cli-ollama",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 0,
+      "pnCount": 0,
       "passAt1": 0,
       "passAtN": 0,
       "avgTurnsToPass": null,
@@ -1901,11 +1943,14 @@
       "key": "cli-ollama:gemma4:12b|blood|with-skill|v0.0.29",
       "modelId": "gemma4:12b",
       "provider": "cli-ollama",
+      "protocol": "per-task-3turn",
       "lang": "blood",
       "condition": "with-skill",
       "compilerVersion": "v0.0.29",
       "maxTurns": 3,
       "total": 5,
+      "p1Count": 0,
+      "pnCount": 0,
       "passAt1": 0,
       "passAtN": 0,
       "avgTurnsToPass": null,

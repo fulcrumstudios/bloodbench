@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { compareSemver, ensureToolchain, matchApiDiffLines } from "../core/toolchain.ts";
-import { runInBloodSandbox } from "../core/sandbox.ts";
+import { runInBloodSandboxAsync } from "../core/sandbox.ts";
 import type { ReproMatrixResult, SandboxResult } from "../core/types.ts";
 import { VerdictCache } from "./cache.ts";
 
@@ -11,6 +11,7 @@ export interface MatrixOptions {
   mode?: "check" | "test";
   packageName?: string;
   timeoutMs?: number;
+  totalDeadlineMs?: number;
   cache?: VerdictCache;
 }
 
@@ -35,23 +36,48 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
 
   const results: SandboxResult[] = [];
   const apiDiffByVer = new Map<string, string | undefined>();
+  const startedAt = Date.now();
+  const totalDeadlineMs = opts.totalDeadlineMs ?? 60_000;
+  const perVersionTimeout = opts.timeoutMs ?? 20_000;
 
   for (const ver of sorted) {
     const tc = await ensureToolchain(opts.rootDir, ver);
     apiDiffByVer.set(ver, tc.apiDiffPath);
     const cached = opts.cache?.get(ver, mode, opts.code);
-    if (cached) {
+    if (cached && cached.stage !== "timeout") {
       results.push(cached);
       continue;
     }
-    const res = runInBloodSandbox({
+    const leftMs = totalDeadlineMs - (Date.now() - startedAt);
+    if (leftMs <= 500) {
+      results.push({
+        version: tc.version,
+        compilerBanner: tc.banner,
+        ok: false,
+        stage: "timeout",
+        checkOk: false,
+        lintWarnings: 0,
+        testsPassed: 0,
+        testsFailed: 1,
+        testsRefused: 0,
+        replayTokens: [],
+        durationMs: 0,
+        diagnostics: [{ severity: "error", message: "Matrix request deadline exceeded (60s total budget)" }],
+        rawStdout: "",
+        rawStderr: "",
+      });
+      continue;
+    }
+    const res = await runInBloodSandboxAsync({
       toolchain: tc,
       files,
       mode,
       engine: "vm",
-      timeoutMs: opts.timeoutMs ?? 45_000,
+      timeoutMs: Math.min(perVersionTimeout, leftMs),
     });
-    opts.cache?.set(ver, mode, opts.code, res);
+    if (res.stage !== "timeout") {
+      opts.cache?.set(ver, mode, opts.code, res);
+    }
     results.push(res);
   }
 
@@ -133,7 +159,7 @@ export function analyzeTransition(
   }
 
   return {
-    kind: "flaky",
+    kind: "non-monotonic",
     firstPassing: passes[0].version,
     firstFailing: fails[0].version,
     apiDiffMatches: [],

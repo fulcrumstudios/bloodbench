@@ -3,6 +3,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SandboxResult } from "../core/types.ts";
 
+export class QueueFullError extends Error {
+  readonly statusCode = 503;
+  constructor() {
+    super("Server busy: sandbox queue is full, please retry in a few seconds");
+    this.name = "QueueFullError";
+  }
+}
+
 /**
  * Content-addressed verdict cache keyed by SHA-256(version + mode + code).
  * Avoids re-executing identical snippets across Blood Repro visitors.
@@ -10,6 +18,7 @@ import type { SandboxResult } from "../core/types.ts";
 export class VerdictCache {
   private dir: string;
   private mem = new Map<string, SandboxResult>();
+  private maxMemEntries = 500;
 
   constructor(rootDir: string) {
     this.dir = join(rootDir, ".repro-store", "verdicts");
@@ -28,7 +37,7 @@ export class VerdictCache {
     if (!existsSync(file)) return null;
     try {
       const parsed = JSON.parse(readFileSync(file, "utf8")) as SandboxResult;
-      this.mem.set(k, parsed);
+      this.remember(k, parsed);
       return parsed;
     } catch {
       return null;
@@ -36,19 +45,30 @@ export class VerdictCache {
   }
 
   set(version: string, mode: string, code: string, result: SandboxResult): void {
+    if (result.stage === "timeout") return;
     const k = this.key(version, mode, code);
-    this.mem.set(k, result);
+    this.remember(k, result);
     writeFileSync(join(this.dir, `${k}.json`), JSON.stringify(result), "utf8");
+  }
+
+  private remember(k: string, val: SandboxResult): void {
+    if (this.mem.size >= this.maxMemEntries) {
+      const firstKey = this.mem.keys().next().value;
+      if (firstKey !== undefined) this.mem.delete(firstKey);
+    }
+    this.mem.set(k, val);
   }
 }
 
 /**
- * Simple in-memory per-IP token-bucket rate limiter for hosted Blood Repro.
+ * In-memory per-IP token-bucket rate limiter with automatic stale-bucket eviction.
  */
 export class IpRateLimiter {
   private buckets = new Map<string, { tokens: number; lastRefillMs: number }>();
   private capacity: number;
   private refillPerSec: number;
+  private lastSweepMs = Date.now();
+  private maxBuckets = 5_000;
 
   constructor(capacity = 12, refillPerMin = 24) {
     this.capacity = capacity;
@@ -57,6 +77,8 @@ export class IpRateLimiter {
 
   allow(ip: string): { ok: boolean; retryAfterSec: number } {
     const now = Date.now();
+    this.maybeSweep(now);
+
     const b = this.buckets.get(ip) ?? { tokens: this.capacity, lastRefillMs: now };
     const elapsed = (now - b.lastRefillMs) / 1000;
     b.tokens = Math.min(this.capacity, b.tokens + elapsed * this.refillPerSec);
@@ -70,6 +92,20 @@ export class IpRateLimiter {
     this.buckets.set(ip, b);
     const need = 1 - b.tokens;
     return { ok: false, retryAfterSec: Math.ceil(need / this.refillPerSec) };
+  }
+
+  private maybeSweep(now: number): void {
+    if (now - this.lastSweepMs < 60_000 && this.buckets.size < this.maxBuckets) return;
+    this.lastSweepMs = now;
+    const staleAfterMs = 10 * 60_000;
+    for (const [ip, b] of this.buckets) {
+      if (now - b.lastRefillMs > staleAfterMs) this.buckets.delete(ip);
+    }
+    while (this.buckets.size >= this.maxBuckets) {
+      const oldest = this.buckets.keys().next().value;
+      if (oldest === undefined) break;
+      this.buckets.delete(oldest);
+    }
   }
 }
 
@@ -90,7 +126,7 @@ export class ConcurrencyGate {
   async run<T>(fn: () => Promise<T>): Promise<T> {
     if (this.active >= this.limit) {
       if (this.queue.length >= this.maxQueued) {
-        throw new Error("Server busy: sandbox queue is full, please retry in a few seconds");
+        throw new QueueFullError();
       }
       await new Promise<void>((resolve) => this.queue.push(resolve));
     }

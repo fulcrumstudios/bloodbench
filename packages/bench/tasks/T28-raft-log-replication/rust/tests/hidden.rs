@@ -17,4 +17,14 @@ fn raft_idempotent_suffix_and_conflict_truncation() {
     assert_eq!(r3, AppendResp { term: 3, success: true, match_index: 2 });
     assert_eq!(node.log, vec![e1, e2_new]);
     assert_eq!(node.commit_index, 2);
+
+    // Rejection cases: lower term, gap prev_log_index, mismatched prev_log_term
+    let low = handle_append_entries(&mut node, AppendReq { term: 2, prev_log_index: 0, prev_log_term: 0, entries: vec![], leader_commit: 2 });
+    assert_eq!(low, AppendResp { term: 3, success: false, match_index: 0 });
+    let gap = handle_append_entries(&mut node, AppendReq { term: 3, prev_log_index: 5, prev_log_term: 3, entries: vec![], leader_commit: 2 });
+    assert!(!gap.success);
+    let bad_prev = handle_append_entries(&mut node, AppendReq { term: 4, prev_log_index: 2, prev_log_term: 99, entries: vec![], leader_commit: 2 });
+    assert_eq!(bad_prev, AppendResp { term: 4, success: false, match_index: 0 });
+    assert_eq!(node.current_term, 4);
+    assert_eq!(node.log.len(), 2);
 }

@@ -29,8 +29,6 @@ interface ModelRow {
   passAtN: number;
   avgTurnsToPass: number | null;
   avgOutputTokens: number;
-  avgTokens: number;
-  totalCostUsd: number;
   avgLatencySec: number | null;
   trapCounts: Record<string, number>;
   topTraps: string;
@@ -65,8 +63,11 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
   const existingRows = new Map<string, ModelRow>();
   if (existsSync(existingJsonPath)) {
     try {
-      const prev = JSON.parse(readFileSync(existingJsonPath, "utf8")) as { rows?: ModelRow[] };
-      for (const r of prev.rows ?? []) existingRows.set(r.key, r);
+      const prev = JSON.parse(readFileSync(existingJsonPath, "utf8")) as { rows?: Array<ModelRow & { avgTokens?: number; totalCostUsd?: number }> };
+      for (const r of prev.rows ?? []) {
+        const { avgTokens: _a, totalCostUsd: _c, ...clean } = r;
+        existingRows.set(clean.key, clean);
+      }
     } catch {
       // ignore unreadable previous snapshot
     }
@@ -157,8 +158,6 @@ export function buildLeaderboardSite(rootDir: string): { htmlPath: string; rowCo
       passAtN: Math.round((pn / total) * 1000) / 10,
       avgTurnsToPass: avgTurns,
       avgOutputTokens: Math.round(outTokens / total),
-      avgTokens: prevRow?.avgTokens ?? 0,
-      totalCostUsd: prevRow?.totalCostUsd ?? 0,
       avgLatencySec: protocol === "batched-10task-1shot" ? null : Math.round((latMs / total / 1000) * 10) / 10,
       trapCounts,
       topTraps: topTraps || "none",

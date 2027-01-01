@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T02:47:50.901Z",
+  "generatedAt": "2027-01-01T03:18:12.433Z",
   "totalTasksInSuite": 30,
   "evaluatedTaskCount": 30,
   "runsPerTask": 1,
@@ -58,9 +58,7 @@
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
-      "avgOutputTokens": 1298,
-      "avgTokens": 76931,
-      "totalCostUsd": 1.7657,
+      "avgOutputTokens": 1305,
       "avgLatencySec": 12.8,
       "trapCounts": {},
       "topTraps": "none",
@@ -374,8 +372,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 1638,
-          "modelMs": 14732
+          "outputTokens": 1848,
+          "modelMs": 15972
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -442,9 +440,7 @@
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
-      "avgOutputTokens": 546,
-      "avgTokens": 15140,
-      "totalCostUsd": 0,
+      "avgOutputTokens": 549,
       "avgLatencySec": 16.1,
       "trapCounts": {},
       "topTraps": "none",
@@ -758,8 +754,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 814,
-          "modelMs": 20902
+          "outputTokens": 906,
+          "modelMs": 23029
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -826,10 +822,8 @@
       "passAt1": 100,
       "passAtN": 100,
       "avgTurnsToPass": 1,
-      "avgOutputTokens": 2076,
-      "avgTokens": 87715,
-      "totalCostUsd": 1.5696,
-      "avgLatencySec": 17.4,
+      "avgOutputTokens": 2088,
+      "avgLatencySec": 17.5,
       "trapCounts": {},
       "topTraps": "none",
       "tasks": {
@@ -962,8 +956,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 1714,
-          "modelMs": 14969
+          "outputTokens": 1895,
+          "modelMs": 15716
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -1031,8 +1025,6 @@
       "passAtN": 100,
       "avgTurnsToPass": 1,
       "avgOutputTokens": 0,
-      "avgTokens": 0,
-      "totalCostUsd": 0,
       "avgLatencySec": null,
       "trapCounts": {},
       "topTraps": "none",
@@ -1235,8 +1227,6 @@
       "passAtN": 100,
       "avgTurnsToPass": 1,
       "avgOutputTokens": 0,
-      "avgTokens": 0,
-      "totalCostUsd": 0,
       "avgLatencySec": null,
       "trapCounts": {},
       "topTraps": "none",
@@ -1438,10 +1428,8 @@
       "passAt1": 93.3,
       "passAtN": 100,
       "avgTurnsToPass": 1.07,
-      "avgOutputTokens": 572,
-      "avgTokens": 21398,
-      "totalCostUsd": 0,
-      "avgLatencySec": 17.4,
+      "avgOutputTokens": 573,
+      "avgLatencySec": 17.5,
       "trapCounts": {
         "effect_error": 1,
         "ownership_error": 1
@@ -1761,8 +1749,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 542,
-          "modelMs": 15449
+          "outputTokens": 560,
+          "modelMs": 18216
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -1829,10 +1817,8 @@
       "passAt1": 93.3,
       "passAtN": 100,
       "avgTurnsToPass": 1.07,
-      "avgOutputTokens": 1909,
-      "avgTokens": 87390,
-      "totalCostUsd": 3.6269,
-      "avgLatencySec": 19.8,
+      "avgOutputTokens": 1919,
+      "avgLatencySec": 19.9,
       "trapCounts": {
         "effect_error": 1,
         "syntax_or_type_error": 1
@@ -2152,8 +2138,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 1626,
-          "modelMs": 15646
+          "outputTokens": 1914,
+          "modelMs": 18199
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -2220,10 +2206,8 @@
       "passAt1": 86.7,
       "passAtN": 100,
       "avgTurnsToPass": 1.13,
-      "avgOutputTokens": 656,
-      "avgTokens": 25760,
-      "totalCostUsd": 0,
-      "avgLatencySec": 18.4,
+      "avgOutputTokens": 657,
+      "avgLatencySec": 18.6,
       "trapCounts": {
         "syntax_or_type_error": 2
       },
@@ -2360,8 +2344,8 @@
             "none"
           ],
           "allTurnTraps": [],
-          "outputTokens": 516,
-          "modelMs": 14505
+          "outputTokens": 538,
+          "modelMs": 16866
         },
         "T27-v28-to-v29-migration": {
           "passed": true,
@@ -2431,8 +2415,6 @@
       "passAtN": 80,
       "avgTurnsToPass": 1,
       "avgOutputTokens": 681,
-      "avgTokens": 1600,
-      "totalCostUsd": 0,
       "avgLatencySec": 5.4,
       "trapCounts": {
         "syntax_or_type_error": 3
@@ -2521,8 +2503,6 @@
       "passAtN": 80,
       "avgTurnsToPass": 1.75,
       "avgOutputTokens": 2452,
-      "avgTokens": 6388,
-      "totalCostUsd": 0,
       "avgLatencySec": 33,
       "trapCounts": {
         "syntax_or_type_error": 5,
@@ -2617,8 +2597,6 @@
       "passAtN": 46.7,
       "avgTurnsToPass": 2.14,
       "avgOutputTokens": 3719,
-      "avgTokens": 201490,
-      "totalCostUsd": 2.077,
       "avgLatencySec": 39.7,
       "trapCounts": {
         "rust_habit": 21,
@@ -2886,8 +2864,6 @@
       "passAtN": 33.3,
       "avgTurnsToPass": 2,
       "avgOutputTokens": 1485,
-      "avgTokens": 40012,
-      "totalCostUsd": 0,
       "avgLatencySec": 43.1,
       "trapCounts": {
         "rust_habit": 22,
@@ -3158,8 +3134,6 @@
       "passAtN": 0,
       "avgTurnsToPass": null,
       "avgOutputTokens": 1444,
-      "avgTokens": 25778,
-      "totalCostUsd": 0,
       "avgLatencySec": 22.8,
       "trapCounts": {
         "rust_habit": 9,
@@ -3270,8 +3244,6 @@
       "passAtN": 0,
       "avgTurnsToPass": null,
       "avgOutputTokens": 5407,
-      "avgTokens": 30440,
-      "totalCostUsd": 0,
       "avgLatencySec": 45.2,
       "trapCounts": {
         "rust_habit": 6,

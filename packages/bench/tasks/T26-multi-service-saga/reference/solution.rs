@@ -8,15 +8,15 @@ pub struct Declined;
 pub struct CarrierDown;
 
 pub trait Inventory {
-    fn reserve(&mut self, item_id: u64, qty: u64) -> Result<u64, OutOfStock>;
-    fn release(&mut self, res_id: u64, lifo_step: usize);
+    fn reserve(&mut self, item_id: u64, qty: u64, trace: &mut Vec<String>) -> Result<u64, OutOfStock>;
+    fn release(&mut self, res_id: u64, lifo_step: usize, trace: &mut Vec<String>);
 }
 pub trait Payment {
-    fn charge(&mut self, account_id: u64, cents: u64) -> Result<u64, Declined>;
-    fn refund(&mut self, charge_id: u64);
+    fn charge(&mut self, account_id: u64, cents: u64, trace: &mut Vec<String>) -> Result<u64, Declined>;
+    fn refund(&mut self, charge_id: u64, trace: &mut Vec<String>);
 }
 pub trait Shipping {
-    fn schedule(&mut self, order_id: u64, first_res_id: u64) -> Result<u64, CarrierDown>;
+    fn schedule(&mut self, order_id: u64, first_res_id: u64, trace: &mut Vec<String>) -> Result<u64, CarrierDown>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,9 +36,9 @@ pub struct OrderReceipt {
     pub reservation_ids: Vec<u64>,
 }
 
-fn release_lifo<I: Inventory>(inv: &mut I, ids: &[u64]) {
+fn release_lifo<I: Inventory>(inv: &mut I, ids: &[u64], trace: &mut Vec<String>) {
     for (step, &id) in ids.iter().rev().enumerate() {
-        inv.release(id, step);
+        inv.release(id, step, trace);
     }
 }
 
@@ -50,6 +50,7 @@ pub fn place_order<I: Inventory, P: Payment, S: Shipping>(
     account_id: u64,
     items: &[LineItem],
     unit_price_cents: u64,
+    trace: &mut Vec<String>,
 ) -> Result<OrderReceipt, SagaError> {
     if items.is_empty() || unit_price_cents == 0 || items.iter().any(|i| i.qty == 0) {
         return Err(SagaError::InvalidOrder);
@@ -57,22 +58,22 @@ pub fn place_order<I: Inventory, P: Payment, S: Shipping>(
     let total_cents: u64 = items.iter().map(|i| i.qty * unit_price_cents).sum();
     let mut reserved = Vec::new();
     for item in items {
-        match inv.reserve(item.item_id, item.qty) {
+        match inv.reserve(item.item_id, item.qty, trace) {
             Ok(rid) => reserved.push(rid),
             Err(_) => {
-                release_lifo(inv, &reserved);
+                release_lifo(inv, &reserved, trace);
                 return Err(SagaError::StockShortage { item_id: item.item_id });
             }
         }
     }
-    let charge_id = match pay.charge(account_id, total_cents) {
+    let charge_id = match pay.charge(account_id, total_cents, trace) {
         Ok(cid) => cid,
         Err(_) => {
-            release_lifo(inv, &reserved);
+            release_lifo(inv, &reserved, trace);
             return Err(SagaError::PaymentFailed);
         }
     };
-    match ship.schedule(order_id, reserved[0]) {
+    match ship.schedule(order_id, reserved[0], trace) {
         Ok(shipment_id) => Ok(OrderReceipt {
             order_id,
             charge_id,
@@ -81,8 +82,8 @@ pub fn place_order<I: Inventory, P: Payment, S: Shipping>(
             reservation_ids: reserved,
         }),
         Err(_) => {
-            pay.refund(charge_id);
-            release_lifo(inv, &reserved);
+            pay.refund(charge_id, trace);
+            release_lifo(inv, &reserved, trace);
             Err(SagaError::ShippingFailed)
         }
     }

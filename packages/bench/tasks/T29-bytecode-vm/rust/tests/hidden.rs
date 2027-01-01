@@ -15,4 +15,9 @@ fn vm_factorial_call_and_faults() {
     assert_eq!(exec_vm(&[0x01, 10, 0x01, 0, 0x05, 0xff], 20), Err(VmError::DivByZero));
     assert_eq!(exec_vm(&[0x01, 0, 0x0a, 0], 10), Err(VmError::OutOfGas));
     assert_eq!(exec_vm(&[0x0b, 0], 30), Err(VmError::CallDepthOverflow));
+    assert_eq!(exec_vm(&[0x01, 10, 0x01, 3, 0x07, 0x03, 0xff], 20), Ok(-7));
+    assert_eq!(exec_vm(&[0x08, 8, 0xff], 10), Err(VmError::InvalidSlot));
+    assert_eq!(exec_vm(&[0x01, 0, 0x0a, 99], 10), Err(VmError::InvalidJump));
+    assert_eq!(exec_vm(&[0x99], 10), Err(VmError::InvalidOpcode));
+    assert_eq!(exec_vm(&[0x01, 1, 0x06, 0x01, 0, 0x0a, 2], 200), Err(VmError::StackOverflow));
 }

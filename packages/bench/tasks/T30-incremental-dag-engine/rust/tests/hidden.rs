@@ -25,4 +25,7 @@ fn dag_diamond_cache_and_cycles() {
     let d1 = add_derived(&mut cyc, Op::Sum, vec![1]);
     let _d2 = add_derived(&mut cyc, Op::Sum, vec![0]);
     assert_eq!(eval(&mut cyc, d1), Err(DagError::CycleDetected));
+    assert_eq!(eval(&mut cyc, 99), Err(DagError::InvalidNode));
+    assert_eq!(set_input(&mut cyc, d1, 5), Err(DagError::NotAnInput));
+    assert_eq!(set_input(&mut cyc, 99, 5), Err(DagError::InvalidNode));
 }

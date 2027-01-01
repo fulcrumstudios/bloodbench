@@ -18,7 +18,11 @@
     "seeds": "0:32",
     "maxTurns": 3,
     "forbiddenImports": ["std.os.Libc", "std.os.exit", "extern "],
-    "requiredPatterns": ["@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)", "@overflow\\(wrap\\)"]
+    "requiredPatterns": [
+      "@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)[\\s\\S]{0,60}\\bfn\\s+mix_checksum\\b",
+      "@budget\\(max_heap_allocs:\\s*0,\\s*max_buffer_copies:\\s*0\\)[\\s\\S]{0,60}\\bfn\\s+validate_frame\\b",
+      "@overflow\\(wrap\\)"
+    ]
   },
   "tags": ["migration", "budget", "overflow", "binary-codec", "property-tape"]
 }

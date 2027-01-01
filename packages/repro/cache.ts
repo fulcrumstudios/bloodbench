@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SandboxResult } from "../core/types.ts";
 
@@ -19,6 +19,8 @@ export class VerdictCache {
   private dir: string;
   private mem = new Map<string, SandboxResult>();
   private maxMemEntries = 500;
+  private maxDiskEntries = 1_000;
+  private writesSincePrune = 0;
 
   constructor(rootDir: string) {
     this.dir = join(rootDir, ".repro-store", "verdicts");
@@ -49,6 +51,33 @@ export class VerdictCache {
     const k = this.key(version, mode, code);
     this.remember(k, result);
     writeFileSync(join(this.dir, `${k}.json`), JSON.stringify(result), "utf8");
+    this.writesSincePrune++;
+    if (this.writesSincePrune >= 50) {
+      this.writesSincePrune = 0;
+      this.pruneDisk();
+    }
+  }
+
+  private pruneDisk(): void {
+    try {
+      const files = readdirSync(this.dir)
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => {
+          const p = join(this.dir, f);
+          return { p, mtimeMs: statSync(p).mtimeMs };
+        });
+      if (files.length <= this.maxDiskEntries) return;
+      files.sort((a, b) => a.mtimeMs - b.mtimeMs);
+      for (const old of files.slice(0, files.length - this.maxDiskEntries)) {
+        try {
+          unlinkSync(old.p);
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
   }
 
   private remember(k: string, val: SandboxResult): void {

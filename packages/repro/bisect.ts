@@ -34,23 +34,24 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
   const sorted = [...new Set(opts.versions.map((v) => (v.startsWith("v") ? v : `v${v}`)))].sort(compareSemver);
   const { packageName, files } = normalizeSnippetToPackage(opts.code, opts.packageName ?? "repro");
 
-  const results: SandboxResult[] = [];
+  const resultsByVer = new Map<string, SandboxResult>();
   const apiDiffByVer = new Map<string, string | undefined>();
   const startedAt = Date.now();
   const totalDeadlineMs = opts.totalDeadlineMs ?? 60_000;
   const perVersionTimeout = opts.timeoutMs ?? 20_000;
 
-  for (const ver of sorted) {
+  // Execute newest releases first so the latest compiler is never starved by the total deadline
+  for (const ver of [...sorted].reverse()) {
     const tc = await ensureToolchain(opts.rootDir, ver);
     apiDiffByVer.set(ver, tc.apiDiffPath);
     const cached = opts.cache?.get(ver, mode, opts.code);
     if (cached && cached.stage !== "timeout") {
-      results.push(cached);
+      resultsByVer.set(ver, cached);
       continue;
     }
     const leftMs = totalDeadlineMs - (Date.now() - startedAt);
     if (leftMs <= 500) {
-      results.push({
+      resultsByVer.set(ver, {
         version: tc.version,
         compilerBanner: tc.banner,
         ok: false,
@@ -78,8 +79,10 @@ export async function runVersionMatrix(opts: MatrixOptions): Promise<ReproMatrix
     if (res.stage !== "timeout") {
       opts.cache?.set(ver, mode, opts.code, res);
     }
-    results.push(res);
+    resultsByVer.set(ver, res);
   }
+
+  const results = sorted.map((v) => resultsByVer.get(v)!);
 
   const transition = analyzeTransition(results, opts.code, apiDiffByVer);
   const id = createHash("sha256")
@@ -105,6 +108,20 @@ export function analyzeTransition(
 ): ReproMatrixResult["transition"] {
   if (results.length === 0) {
     return { kind: "all-fail", apiDiffMatches: [] };
+  }
+
+  // Never classify timeouts as compiler failures or regressions
+  const timedOut = results.filter((r) => r.stage === "timeout");
+  if (timedOut.length > 0) {
+    const completed = results.filter((r) => r.stage !== "timeout");
+    const passes = completed.filter((r) => r.ok);
+    const fails = completed.filter((r) => !r.ok);
+    return {
+      kind: "inconclusive",
+      firstPassing: passes[0]?.version,
+      firstFailing: fails[0]?.version,
+      apiDiffMatches: [],
+    };
   }
 
   const passes = results.filter((r) => r.ok);

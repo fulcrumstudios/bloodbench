@@ -9,9 +9,18 @@ test "encode and validate empty and non-empty frames" {
     assert c0 == mix_checksum(empty)
 
     let msg: Vec<u8> = [0x68u8, 0x69u8, 0x21u8]
+    // Known-answer FNV-1a + (h ^ (h >> 33)) avalanche for "hi!"
+    assert mix_checksum(msg) == 3707435669191047437u64
     let f1 = encode_frame(msg)?
     assert f1.len() == 15
-    assert validate_frame(f1)? == mix_checksum(msg)
+    assert validate_frame(f1)? == 3707435669191047437u64
+
+    let huge: Vec<u8> = []
+    for _ in 0..65536 {
+        huge.push(0u8)
+    }
+    let r_big: Result<Vec<u8>, FrameError> = try encode_frame(huge)
+    assert r_big == .Err(.PayloadTooLarge)
 }
 
 test "validate catches all error classes" {

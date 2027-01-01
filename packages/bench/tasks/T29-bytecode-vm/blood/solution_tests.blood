@@ -47,6 +47,27 @@ test "vm enforces div-by-zero, gas, bounds, and signed push" {
     // Signed negative: -10 - (-3) = -7
     let neg: Vec<u8> = [0x01u8, 246u8, 0x01u8, 253u8, 0x03u8, 0xffu8]
     assert exec_vm(neg, 20)? == -7
+
+    // SWAP: PUSH 10, PUSH 3, SWAP, SUB -> 3 - 10 = -7
+    let swp: Vec<u8> = [0x01u8, 10u8, 0x01u8, 3u8, 0x07u8, 0x03u8, 0xffu8]
+    assert exec_vm(swp, 20)? == -7
+
+    // InvalidSlot, InvalidJump, InvalidOpcode, StackOverflow
+    let bad_slot: Vec<u8> = [0x08u8, 8u8, 0xffu8]
+    let rs: Result<i64, VmError> = try exec_vm(bad_slot, 10)
+    assert rs == .Err(.InvalidSlot)
+
+    let bad_jmp: Vec<u8> = [0x01u8, 0u8, 0x0au8, 99u8]
+    let rj: Result<i64, VmError> = try exec_vm(bad_jmp, 10)
+    assert rj == .Err(.InvalidJump)
+
+    let bad_op: Vec<u8> = [0x99u8]
+    let ro: Result<i64, VmError> = try exec_vm(bad_op, 10)
+    assert ro == .Err(.InvalidOpcode)
+
+    let ovf: Vec<u8> = [0x01u8, 1u8, 0x06u8, 0x01u8, 0u8, 0x0au8, 2u8]
+    let rov: Result<i64, VmError> = try exec_vm(ovf, 200)
+    assert rov == .Err(.StackOverflow)
 }
 
 test "property: arbitrary bytecode never panics and is deterministic" (seed: u64, mut random: std.Tape) {

@@ -16,15 +16,15 @@ pub struct Declined {}
 pub struct CarrierDown {}
 
 pub service Inventory {
-    fn reserve(item_id: u64, qty: u64) -> u64 fails { OutOfStock }
-    fn release(res_id: u64, lifo_step: u64)
+    fn reserve(item_id: u64, qty: u64, mut trace: Vec<str>) -> u64 fails { OutOfStock }
+    fn release(res_id: u64, lifo_step: u64, mut trace: Vec<str>)
 }
 
 pub service Payment {
-    fn charge(account_id: u64, cents: u64) -> u64 fails { Declined }
-    fn refund(charge_id: u64)
+    fn charge(account_id: u64, cents: u64, mut trace: Vec<str>) -> u64 fails { Declined }
+    fn refund(charge_id: u64, mut trace: Vec<str>)
 }
 
 pub service Shipping {
-    fn schedule(order_id: u64, first_res_id: u64) -> u64 fails { CarrierDown }
+    fn schedule(order_id: u64, first_res_id: u64, mut trace: Vec<str>) -> u64 fails { CarrierDown }
 }

@@ -14,7 +14,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  issues: write
 
 jobs:
   check-new-release:
@@ -50,15 +50,12 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const tag = process.env.LATEST;
-            // 1. Add tag to KNOWN_WINDOWS_RELEASES in packages/core/toolchain.ts
             let tc = fs.readFileSync("packages/core/toolchain.ts", "utf8");
             tc = tc.replace(/(\s*\] as const;\s*\n\s*export const KNOWN_UNIX_RELEASES)/, `  "${tag}",\n$1`);
             fs.writeFileSync("packages/core/toolchain.ts", tc, "utf8");
-            // 2. Append tag to fly.toml BLOOD_VERSIONS
             let fly = fs.readFileSync("fly.toml", "utf8");
             fly = fly.replace(/(BLOOD_VERSIONS\s*=\s*"[^"]+)"/, `$1 ${tag}"`);
             fs.writeFileSync("fly.toml", fly, "utf8");
-            // 3. Bump toolchain pin in all BloodBench task package.blood manifests
             const ver = tag.replace(/^v/, "");
             for (const d of fs.readdirSync("packages/bench/tasks")) {
               const p = `packages/bench/tasks/${d}/blood/package.blood`;
@@ -72,7 +69,7 @@ jobs:
           npm run bench -- verify-tasks --blood-version "$LATEST" || echo "COMPAT_FAIL=true" >> "$GITHUB_ENV"
           npm test
 
-      - name: Open automated release bump PR
+      - name: Push release bump branch & open tracking issue
         if: steps.check.outputs.is_new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,16 +79,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add packages/core/toolchain.ts fly.toml
-          git commit -m "chore(releases): add Blood ${LATEST} to toolchain list and Fly.io matrix"
+          git add packages/core/toolchain.ts fly.toml packages/bench/tasks/*/blood/package.blood
+          git commit -m "chore(releases): add Blood ${LATEST} to toolchain list, Fly matrix & task pins"
           git push -u origin "$BRANCH" --force-with-lease
           COMPAT_NOTE="All BloodBench reference tasks verified green on ${LATEST}."
           if [ "${COMPAT_FAIL:-false}" = "true" ]; then
-            COMPAT_NOTE="⚠️ Some BloodBench reference tasks failed on ${LATEST} — check workflow logs for breaking compiler changes."
+            COMPAT_NOTE="Some BloodBench reference tasks failed on ${LATEST} — inspect workflow logs for breaking compiler changes."
           fi
-          gh pr create --base main --head "$BRANCH" \
-            --title "chore(releases): support Blood ${LATEST}" \
-            --body "Automatically detected new upstream release \`anomalyco/blood@${LATEST}\`.\n\n${COMPAT_NOTE}\n\n- Added \`${LATEST}\` to \`packages/core/toolchain.ts\` and \`fly.toml\` (\`BLOOD_VERSIONS\`).\n- Merge to trigger updated CI checks and redeploy Blood Repro." || true
+          gh issue create \
+            --title "New Blood release detected: ${LATEST}" \
+            --body "Detected \`anomalyco/blood@${LATEST}\` and pushed branch \`${BRANCH}\`.\n\n${COMPAT_NOTE}\n\nOpen PR: https://github.com/fulcrumstudios/bloodbench/compare/main...${BRANCH}?expand=1"
+
+      - name: Setup flyctl (pinned SHA)
+        if: steps.check.outputs.is_new == 'true' && inputs.deploy_fly != 'false'
+        uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa # master
 
       - name: Deploy updated Blood Repro to Fly.io (if FLY_API_TOKEN secret is set)
         if: steps.check.outputs.is_new == 'true' && inputs.deploy_fly != 'false'
@@ -102,6 +103,4 @@ jobs:
             echo "FLY_API_TOKEN secret not configured; skipping automatic Fly.io deploy."
             exit 0
           fi
-          curl -L https://fly.io/install.sh | sh
-          export PATH="$HOME/.fly/bin:$PATH"
           flyctl deploy --remote-only --ha=false --yes

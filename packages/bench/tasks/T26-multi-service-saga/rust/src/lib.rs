@@ -8,15 +8,15 @@ pub struct Declined;
 pub struct CarrierDown;
 
 pub trait Inventory {
-    fn reserve(&mut self, item_id: u64, qty: u64) -> Result<u64, OutOfStock>;
-    fn release(&mut self, res_id: u64, lifo_step: usize);
+    fn reserve(&mut self, item_id: u64, qty: u64, trace: &mut Vec<String>) -> Result<u64, OutOfStock>;
+    fn release(&mut self, res_id: u64, lifo_step: usize, trace: &mut Vec<String>);
 }
 pub trait Payment {
-    fn charge(&mut self, account_id: u64, cents: u64) -> Result<u64, Declined>;
-    fn refund(&mut self, charge_id: u64);
+    fn charge(&mut self, account_id: u64, cents: u64, trace: &mut Vec<String>) -> Result<u64, Declined>;
+    fn refund(&mut self, charge_id: u64, trace: &mut Vec<String>);
 }
 pub trait Shipping {
-    fn schedule(&mut self, order_id: u64, first_res_id: u64) -> Result<u64, CarrierDown>;
+    fn schedule(&mut self, order_id: u64, first_res_id: u64, trace: &mut Vec<String>) -> Result<u64, CarrierDown>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +44,7 @@ pub fn place_order<I: Inventory, P: Payment, S: Shipping>(
     _account_id: u64,
     _items: &[LineItem],
     _unit_price_cents: u64,
+    _trace: &mut Vec<String>,
 ) -> Result<OrderReceipt, SagaError> {
     Err(SagaError::InvalidOrder)
 }

@@ -149,7 +149,7 @@ export interface ReproMatrixResult {
   mode: "check" | "test";
   versions: SandboxResult[];
   transition: {
-    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "non-monotonic";
+    kind: "all-pass" | "all-fail" | "regression" | "fixed" | "non-monotonic" | "inconclusive";
     firstPassing?: string;
     firstFailing?: string;
     lastPassingBeforeFail?: string;
